@@ -1,6 +1,6 @@
 """Summarise toy-stage runs: one row per arm, mean ± std over seeds.
 
-Reads results/hard/logs/toy_*.csv (one file per run), takes each run's final
+Reads results/dense_long/logs/toy_*.csv (one file per run), takes each run's final
 evaluation row, and compares arms on the held-out metrics only.
 """
 import glob
@@ -10,7 +10,7 @@ METRICS = ["toy_answer_acc", "toy_acc_hop1", "toy_acc_hop2", "toy_acc_hop3plus",
            "eval_lm", "expected_depth", "align_gap"]
 
 runs = []
-for path in sorted(glob.glob("results/hard/logs/toy_*.csv")):
+for path in sorted(glob.glob("results/dense_long/logs/toy_*.csv")):
     df = pd.read_csv(path)
     ev = df.dropna(subset=["toy_answer_acc"])        # rows that carry an evaluation
     last = ev.iloc[-1]                                # final evaluation of the run
@@ -22,7 +22,7 @@ for path in sorted(glob.glob("results/hard/logs/toy_*.csv")):
     })
 
 if not runs:
-    raise SystemExit("no logs matched results/hard/logs/toy_*.csv -- download them from the Modal volume first")
+    raise SystemExit("no logs matched results/dense_long/logs/toy_*.csv -- download them from the Modal volume first")
 
 per_run = pd.DataFrame(runs).sort_values(["arm", "seed"])
 pd.set_option("display.width", 200)

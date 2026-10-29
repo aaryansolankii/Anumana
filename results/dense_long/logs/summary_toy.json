@@ -1,0 +1,18 @@
+[
+  {
+    "arm": "dense_flops",
+    "seed": 0,
+    "task": "toy",
+    "steps_done": 18000,
+    "tokens_seen": 654336000,
+    "exit": "completed",
+    "dense_layers": 25,
+    "dense_params": 118914432,
+    "dense_gflops": 9.974407168,
+    "carma_params": 45897198,
+    "carma_gflops": 9.718900224,
+    "match_target": "flops",
+    "params": 118914432,
+    "trainable": 118914432
+  }
+]
