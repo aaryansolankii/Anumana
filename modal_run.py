@@ -15,12 +15,12 @@ image = (
 runs = modal.Volume.from_name("anumana-runs", create_if_missing=True)
 
 @app.function(image=image, gpu="A100", cpu=4, timeout=4 * 3600, volumes={"/runs": runs})
-def train(args: str):
+def train(args: str, run: str):
     cmd = [sys.executable, "train.py", *args.split(),
-           "--log-dir", "/runs/logs", "--ckpt-dir", "/runs/checkpoints"]
+           "--log-dir", f"/runs/{run}/logs", "--ckpt-dir", f"/runs/{run}/checkpoints"]
     subprocess.run(cmd, cwd="/root/anumana", check=True)
     runs.commit()
 
 @app.local_entrypoint()
-def main(args: str = "--task toy --steps 200 --batch 32 --arms grounded --seeds 0"):
-    train.remote(args)
+def main(args: str = "--task toy --steps 200 --batch 32 --arms grounded --seeds 0", run: str = "scratch"):
+    train.remote(args, run)

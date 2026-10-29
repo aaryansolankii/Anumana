@@ -1,7 +1,6 @@
 ,toy_answer_acc,toy_answer_acc,toy_acc_hop1,toy_acc_hop1,toy_acc_hop2,toy_acc_hop2,toy_acc_hop3plus,toy_acc_hop3plus,eval_lm,eval_lm,expected_depth,expected_depth,align_gap,align_gap,step_to_99,step_to_99
 ,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
 arm,,,,,,,,,,,,,,,,
-ablated,1.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0003,0.0004,2.869,0.0256,,,555.0,7.0711
-dense_flops,0.9072,0.0069,0.2542,0.0228,0.3156,0.1322,0.0,0.0,1.1094,0.011,,,,,,
-dense_params,0.9052,0.0042,0.239,0.0323,0.2702,0.0679,0.1,0.1414,1.1094,0.011,,,,,,
-grounded,1.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0009,0.0001,3.0396,0.0241,,,725.0,190.9188
+ablated,1.0,,1.0,,1.0,,,,0.0007,,3.5542,,,,2490.0,
+dense_flops,0.2871,,0.1333,,0.1923,,0.375,,1.5078,,,,,,,
+grounded,1.0,,1.0,,1.0,,1.0,,0.0008,,3.6432,,,,3370.0,
