@@ -179,7 +179,7 @@ def load_rng_state(st: dict) -> None:
     np.random.set_state(st["numpy"])
     torch.set_rng_state(st["torch"].cpu() if torch.is_tensor(st["torch"]) else st["torch"])
     if st.get("cuda") is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(st["cuda"])
+        torch.cuda.set_rng_state_all([s.cpu().to(torch.uint8) for s in st["cuda"]])
 
 
 # ===========================================================================
