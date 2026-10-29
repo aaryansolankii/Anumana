@@ -1,0 +1,37 @@
+# CARMA training harness -- GCP single-GPU VM (Ubuntu 22.04 / Deep Learning VM).
+#
+#   python -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#
+# CUDA build: the default PyPI torch wheel bundles CUDA 12.x and is what you want
+# on a standard GCP GPU image. If the driver on the VM is older, install torch
+# from the matching index instead, e.g.
+#   pip install torch==2.9.* --index-url https://download.pytorch.org/whl/cu121
+# and leave the rest of this file as is.
+#
+# torch.compile needs a C++ toolchain present:  sudo apt-get install -y build-essential
+# bf16 autocast needs Ampere or newer (A100 / L4 / H100). On T4 or V100 run with
+# --no-bf16; the script falls back to fp32 rather than silently producing NaNs.
+
+torch>=2.4,<3.0
+numpy>=1.24,<3.0
+
+# prepare_data.py only: trains the 8k byte-level BPE tokeniser for --task text.
+# train.py does not import it. The corpus is fetched from the plain .txt files
+# with the standard library, so `datasets`/pyarrow are deliberately NOT here.
+tokenizers>=0.15,<1.0
+
+# carma.budget.budget_table() only: returns the preset comparison as a
+# DataFrame. Imported lazily inside that function, so train.py and the
+# verification suite run without it.
+pandas>=2.0,<4.0
+
+# DO NOT add scipy. Importing it alongside torch pulls a second OpenMP runtime
+# and aborts the process ("OMP: Error #15"); the one place that wanted it (the
+# Hungarian assignment in the alignment probe) has a self-contained
+# implementation instead. The same clash is reachable through numpy's MKL
+# linalg, which is why in-process linear algebra stays in torch.
+
+# `carma` itself is not on PyPI -- it is the package in this repository. Keep
+# train.py beside the carma/ directory, or export PYTHONPATH=/path/to/repo.
+# No other runtime dependency: logging is stdlib csv, checkpointing is torch.save.

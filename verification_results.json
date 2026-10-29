@@ -1,0 +1,581 @@
+{
+  "meta": {
+    "torch": "2.15.0+cpu",
+    "python": "3.13.4",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "config": "carma-tiny",
+    "n_pass": 71,
+    "n_total": 71,
+    "timestamp": "2026-10-29 11:14:18"
+  },
+  "results": [
+    {
+      "group": "A",
+      "id": "A1_logits_shape",
+      "pass": true,
+      "measured": "(2, 24, 4096)",
+      "expected": "(2, 24, 4096)",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A2_slots_shape",
+      "pass": true,
+      "measured": "(2, 8, 128)",
+      "expected": "(2, 8, 128)",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A3_adjacency_shape",
+      "pass": true,
+      "measured": "(2, 8, 8)",
+      "expected": "(2, 8, 8)",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A4_all_outputs_finite",
+      "pass": true,
+      "measured": "0 non-finite tensors",
+      "expected": "0",
+      "note": "[]"
+    },
+    {
+      "group": "A",
+      "id": "A5_adjacency_in_unit_interval",
+      "pass": true,
+      "measured": "[0.000, 0.000]",
+      "expected": "[0, 1]",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A6_no_self_loops",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A7_attention_sink_column_present",
+      "pass": true,
+      "measured": 11,
+      "expected": 11,
+      "note": "T+1 keys: one position-free sink plus the sequence"
+    },
+    {
+      "group": "A",
+      "id": "A8_causal_mask_still_holds_with_sink",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0",
+      "note": "position 0 attends only to the sink and itself"
+    },
+    {
+      "group": "A",
+      "id": "A9_rows_sum_to_one",
+      "pass": true,
+      "measured": "1.192e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "id": "A10_loop_index_embedding_present",
+      "pass": true,
+      "measured": 4,
+      "expected": 4,
+      "note": "a weight-tied loop without an iteration index carries an approximation-rate penalty"
+    },
+    {
+      "group": "B",
+      "id": "B1_bitwise_reproducible",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0 (identical)",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "id": "B2_default_init_is_deterministic",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0 across RNG seeds",
+      "note": "state_init_std=0: the latent state comes from the prelude, not from noise"
+    },
+    {
+      "group": "B",
+      "id": "B3_stochastic_arm_is_stochastic",
+      "pass": true,
+      "measured": "5.7901",
+      "expected": "> 0",
+      "note": "the state_init_std>0 ablation arm remains available and does vary"
+    },
+    {
+      "group": "C",
+      "id": "C1_distribution_normalised",
+      "pass": true,
+      "measured": "5.960e-08",
+      "expected": "< 1e-6",
+      "note": "checked R = 1..4"
+    },
+    {
+      "group": "C",
+      "id": "C2_nonnegative",
+      "pass": true,
+      "measured": 0.00020832223526667804,
+      "expected": ">= 0",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "id": "C3_normalised_random_lambdas",
+      "pass": true,
+      "measured": "5.960e-08",
+      "expected": "< 1e-6",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "id": "C4_lambda_to_1_halts_first",
+      "pass": true,
+      "measured": 0.9999989867210388,
+      "expected": "> 0.999",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "id": "C5_lambda_to_0_runs_full",
+      "pass": true,
+      "measured": 0.9999969601631165,
+      "expected": "> 0.999",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "id": "C6_kl_finite_nonneg",
+      "pass": true,
+      "measured": "[0.0398, 0.9409]",
+      "expected": "finite, >= 0",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "id": "C7_adaptive_depth_in_range",
+      "pass": true,
+      "measured": 4,
+      "expected": "[1, 4]",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D0_no_supplied_graph_no_edges",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0",
+      "note": "the structure head still proposes a graph, but it does not drive the mechanism"
+    },
+    {
+      "group": "D",
+      "id": "D1_P1_null_intervention_identity_hard",
+      "pass": true,
+      "measured": "2.980e-07",
+      "expected": "< 1e-5",
+      "note": "relative to |z|max = 1.567"
+    },
+    {
+      "group": "D",
+      "id": "D2_P1_null_intervention_identity_soft",
+      "pass": true,
+      "measured": "2.980e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D3_P1_on_chain_0-1-2-3",
+      "pass": true,
+      "measured": "3.576e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D3_P1_on_fork_0-{1,2}",
+      "pass": true,
+      "measured": "2.384e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D3_P1_on_collider_{0,1}-2",
+      "pass": true,
+      "measured": "5.960e-08",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D3_P1_on_diamond",
+      "pass": true,
+      "measured": "3.278e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D4_P2_nondescendants_exactly_zero",
+      "pass": true,
+      "measured": "0.0 for every non-descendant",
+      "expected": "exactly 0.0",
+      "note": "4 planted graphs, every node intervened"
+    },
+    {
+      "group": "D",
+      "id": "D5_P2_descendants_strictly_move",
+      "pass": true,
+      "measured": "all > 0",
+      "expected": "> 0",
+      "note": "sensitive to init scale; see D9"
+    },
+    {
+      "group": "D",
+      "id": "D6_h_zero_on_dag",
+      "pass": true,
+      "measured": "0.000e+00",
+      "expected": "0",
+      "note": "log-det form"
+    },
+    {
+      "group": "D",
+      "id": "D7_h_zero_on_dag_expm",
+      "pass": true,
+      "measured": "0.000e+00",
+      "expected": "0",
+      "note": "matrix-exp form"
+    },
+    {
+      "group": "D",
+      "id": "D8_h_positive_on_cycle",
+      "pass": true,
+      "measured": "1.0862",
+      "expected": "> 0",
+      "note": "log-det leaves its domain and falls back to matrix-exp"
+    },
+    {
+      "group": "D",
+      "id": "D9_induced_hard_graph_is_acyclic",
+      "pass": true,
+      "measured": "0.000e+00",
+      "expected": "0",
+      "note": "18 edges from the top-3 readout"
+    },
+    {
+      "group": "D",
+      "id": "D10_graph_surgery_cuts_parents",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "id": "D11_per_hop_gain_fan_in",
+      "pass": true,
+      "measured": "5.261e-01",
+      "expected": "> 1e-2",
+      "note": "flat_0.02 scheme gives 2.62e-05 -- 2-hop horizon in fp32"
+    },
+    {
+      "group": "E",
+      "id": "E1_slot_count_independent_of_T8",
+      "pass": true,
+      "measured": 8,
+      "expected": 8,
+      "note": "capacity does not grow with input length"
+    },
+    {
+      "group": "E",
+      "id": "E2_competition_normalised_over_slots_T8",
+      "pass": true,
+      "measured": "1.192e-07",
+      "expected": "< 1e-5",
+      "note": "softmax runs over the slot axis: tokens compete for a fixed budget"
+    },
+    {
+      "group": "E",
+      "id": "E1_slot_count_independent_of_T64",
+      "pass": true,
+      "measured": 8,
+      "expected": 8,
+      "note": "capacity does not grow with input length"
+    },
+    {
+      "group": "E",
+      "id": "E2_competition_normalised_over_slots_T64",
+      "pass": true,
+      "measured": "1.788e-07",
+      "expected": "< 1e-5",
+      "note": "softmax runs over the slot axis: tokens compete for a fixed budget"
+    },
+    {
+      "group": "E",
+      "id": "E3_no_slot_collapse_at_init",
+      "pass": true,
+      "measured": 1.089,
+      "expected": "< 3.0",
+      "note": "entropy 2.077 of max 2.079"
+    },
+    {
+      "group": "E",
+      "id": "E4_slot_update_permutation_equivariant",
+      "pass": true,
+      "measured": "9.537e-07",
+      "expected": "< 1e-5",
+      "note": "slots carry no positional identity; only the learned mu does"
+    },
+    {
+      "group": "E",
+      "id": "E5_broadcast_gate_starts_closed",
+      "pass": true,
+      "measured": 0.1192,
+      "expected": "< 0.2",
+      "note": "broadcast is reported to amplify internal noise; the model must pay to open it"
+    },
+    {
+      "group": "F",
+      "id": "F1_starts_empty",
+      "pass": true,
+      "measured": 0,
+      "expected": 0,
+      "note": ""
+    },
+    {
+      "group": "F",
+      "id": "F2_empty_read_is_finite",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0 and finite",
+      "note": ""
+    },
+    {
+      "group": "F",
+      "id": "F3_read_after_write",
+      "pass": true,
+      "measured": "0.0003",
+      "expected": "< 0.3",
+      "note": "top-1 cosine 1.0000; top-2 softmax blends neighbours"
+    },
+    {
+      "group": "F",
+      "id": "F4_read_after_write_top1_exact",
+      "pass": true,
+      "measured": "0.000e+00",
+      "expected": "< 1e-5",
+      "note": "with top_k=1 retrieval is exact"
+    },
+    {
+      "group": "F",
+      "id": "F5_capacity_bounded",
+      "pass": true,
+      "measured": "16/16",
+      "expected": "16/16",
+      "note": "43 writes into 16 slots; LRU eviction, no growth"
+    },
+    {
+      "group": "F",
+      "id": "F6_reset_clears",
+      "pass": true,
+      "measured": 0,
+      "expected": 0,
+      "note": ""
+    },
+    {
+      "group": "G",
+      "id": "G1_output_shape",
+      "pass": true,
+      "measured": "(2, 32, 128)",
+      "expected": "(2, 32, 128)",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "id": "G2_load_fractions_sum_to_one",
+      "pass": true,
+      "measured": "1.000000",
+      "expected": "1.0",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "id": "G3_exactly_k_experts_per_token",
+      "pass": true,
+      "measured": 2,
+      "expected": 2,
+      "note": "and distinct"
+    },
+    {
+      "group": "G",
+      "id": "G4_combine_weights_normalised",
+      "pass": true,
+      "measured": "1.192e-07",
+      "expected": "< 1e-5",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "id": "G5_bias_rule_flattens_ema_load",
+      "pass": true,
+      "measured": "with rule 1.013 vs without 1.982",
+      "expected": "with < without",
+      "note": "400 steps, router deliberately collapsed onto one expert; max/mean of the EMA load"
+    },
+    {
+      "group": "G",
+      "id": "G6_instantaneous_load_stays_lumpy",
+      "pass": true,
+      "measured": "2.000",
+      "expected": "> 1.5 (still lumpy)",
+      "note": "expected: tied router scores make the per-step assignment oscillate between experts rather than spread within a step. The rule balances the average, not the step."
+    },
+    {
+      "group": "H",
+      "id": "H1_rollout_shape",
+      "pass": true,
+      "measured": "(4, 2, 64)",
+      "expected": "(4, 2, 64)",
+      "note": ""
+    },
+    {
+      "group": "H",
+      "id": "H2_ema_target_starts_as_copy",
+      "pass": true,
+      "measured": 0.0,
+      "expected": "0.0",
+      "note": ""
+    },
+    {
+      "group": "H",
+      "id": "H3_target_has_no_grad",
+      "pass": true,
+      "measured": "all requires_grad=False",
+      "expected": "True",
+      "note": ""
+    },
+    {
+      "group": "H",
+      "id": "H4_ema_moves_target_toward_online",
+      "pass": true,
+      "measured": "0.39046 -> 0.38889",
+      "expected": "decreasing",
+      "note": ""
+    },
+    {
+      "group": "H",
+      "id": "H5_latents_not_collapsed_at_init",
+      "pass": true,
+      "measured": 28.69,
+      "expected": "> 2.0",
+      "note": "min per-dim std 0.1166; collapse would drive rank to 1"
+    },
+    {
+      "group": "H",
+      "id": "H6_predictor_is_not_identity",
+      "pass": true,
+      "measured": "0.0684",
+      "expected": "> 1e-3 relative change",
+      "note": "a predictor that returns its input predicts nothing"
+    },
+    {
+      "group": "H",
+      "id": "H7_no_gradient_into_target_branch",
+      "pass": true,
+      "measured": "0 target tensors with .grad",
+      "expected": "0",
+      "note": "stop-gradient, not the EMA, is the operative anti-collapse ingredient"
+    },
+    {
+      "group": "I",
+      "id": "I1_every_parameter_reached",
+      "pass": true,
+      "measured": "0 unreached of 163",
+      "expected": "0",
+      "note": "causal graph supplied; "
+    },
+    {
+      "group": "I",
+      "id": "I1b_mechanisms_inert_without_a_graph",
+      "pass": true,
+      "measured": "5 of 10 mechanism tensors receive no gradient",
+      "expected": "> 0",
+      "note": "no graph means no edges means no messages: the SCM has nothing to compute"
+    },
+    {
+      "group": "I",
+      "id": "I2_no_nonfinite_gradients",
+      "pass": true,
+      "measured": 0,
+      "expected": "0",
+      "note": ""
+    },
+    {
+      "group": "I",
+      "id": "I3_global_grad_norm_finite",
+      "pass": true,
+      "measured": "91.167",
+      "expected": "finite, > 0",
+      "note": ""
+    },
+    {
+      "group": "I",
+      "id": "I4_interventional_terms_conditional",
+      "pass": true,
+      "measured": "present with supervision, absent without",
+      "expected": "conditional",
+      "note": "Pearl layer-2/3 terms cannot be synthesised from observational data"
+    },
+    {
+      "group": "I",
+      "id": "I5_memory_arm_fully_trainable",
+      "pass": true,
+      "measured": "0 unreached of 174",
+      "expected": "0",
+      "note": "memory on, induced graph, all supervised terms active; "
+    },
+    {
+      "group": "J",
+      "id": "J1_meta_count_matches_real",
+      "pass": true,
+      "measured": "1,980,062 vs 1,980,062",
+      "expected": "equal",
+      "note": ""
+    },
+    {
+      "group": "J",
+      "id": "J2_flops_grow_with_depth",
+      "pass": true,
+      "measured": "0.403 -> 0.855 GFLOP",
+      "expected": "increasing",
+      "note": "R = 1 -> 4; parameter count unchanged at 1,980,062"
+    },
+    {
+      "group": "J",
+      "id": "J3_walltime_grows_with_depth",
+      "pass": true,
+      "measured": "22 ms -> 62 ms",
+      "expected": "increasing",
+      "note": ""
+    },
+    {
+      "group": "J",
+      "id": "J4_config_roundtrip",
+      "pass": true,
+      "measured": "identical",
+      "expected": "identical",
+      "note": ""
+    }
+  ]
+}
