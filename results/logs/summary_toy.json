@@ -1,0 +1,24 @@
+[
+  {
+    "arm": "grounded",
+    "seed": 0,
+    "task": "toy",
+    "steps_done": 6000,
+    "tokens_seen": 218112000,
+    "exit": "completed",
+    "causal_enabled": true,
+    "params": 45897198,
+    "trainable": 45503214
+  },
+  {
+    "arm": "grounded",
+    "seed": 1,
+    "task": "toy",
+    "steps_done": 6000,
+    "tokens_seen": 218112000,
+    "exit": "completed",
+    "causal_enabled": true,
+    "params": 45897198,
+    "trainable": 45503214
+  }
+]
