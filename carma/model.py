@@ -431,9 +431,10 @@ class CarmaModel(nn.Module):
         # The structure head is trained as SUPERVISED structure prediction
         # against a supplied graph, never as unsupervised discovery.
         if a_given is not None and cz is not None and "A_induced" in cz:
-            terms["structure_proposal"] = F.binary_cross_entropy(
-                cz["A_induced"].clamp(1e-6, 1 - 1e-6), (a_given > 0).to(cz["A_induced"].dtype))
-
+            with torch.autocast(device_type="cuda", enabled=False):
+                a_prob = cz["A_induced"].float().clamp(1e-6, 1 - 1e-6)
+                terms["structure_proposal"] = F.binary_cross_entropy(
+                    a_prob, (a_given > 0).float())
         # ---- metacognition -----------------------------------------------
         # NOT self-critique. Intrinsic self-correction without external
         # feedback does not improve reasoning and often degrades it

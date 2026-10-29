@@ -1,6 +1,6 @@
 # CARMA structural verification
 
-`carma-tiny` | torch 2.15.0+cpu | 2026-10-29 11:14:18
+`carma-tiny` | torch 2.15.0+cpu | 2026-10-29 12:10:44
 
 **71 of 71 checks passed.**
 
@@ -125,5 +125,5 @@ training. The model is untrained, so nothing here speaks to reasoning quality.
 |---|---|---|---|---|
 | J1_meta_count_matches_real | PASS | 1,980,062 vs 1,980,062 | equal |  |
 | J2_flops_grow_with_depth | PASS | 0.403 -> 0.855 GFLOP | increasing | R = 1 -> 4; parameter count unchanged at 1,980,062 |
-| J3_walltime_grows_with_depth | PASS | 22 ms -> 62 ms | increasing |  |
+| J3_walltime_grows_with_depth | PASS | 25 ms -> 70 ms | increasing |  |
 | J4_config_roundtrip | PASS | identical | identical |  |
