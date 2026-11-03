@@ -525,11 +525,13 @@ def test_compute_decoupling(cfg):
     ts = {}
     for R in (1, cfg.reasoning.r_max):
         with torch.no_grad():
-            m(ids, n_steps=R)
-            t0 = time.time()
-            for _ in range(3):
+            m(ids, n_steps=R)                      # warm-up, not timed
+            times = []
+            for _ in range(5):
+                t0 = time.perf_counter()
                 m(ids, n_steps=R)
-            ts[R] = (time.time() - t0) / 3
+                times.append(time.perf_counter() - t0)
+            ts[R] = min(times)
     record("J", "J3_walltime_grows_with_depth", ts[cfg.reasoning.r_max] > ts[1],
            f"{ts[1]*1000:.0f} ms -> {ts[cfg.reasoning.r_max]*1000:.0f} ms", "increasing")
 
@@ -537,6 +539,50 @@ def test_compute_decoupling(cfg):
     from carma.config import CarmaConfig
     rt = CarmaConfig.from_dict(cfgj)
     record("J", "J4_config_roundtrip", rt.to_json() == cfg.to_json(), "identical", "identical")
+
+
+def test_depth_extrapolation_and_init(cfg):
+    print("\nK. depth extrapolation and residual-init override (weight-independent)")
+    import copy
+    from dataclasses import asdict
+    from carma.config import BackboneConfig
+    ids = torch.randint(0, cfg.backbone.vocab_size, (2, 32))
+    torch.manual_seed(0)
+    m = CarmaModel(cfg).eval()
+    with torch.no_grad():
+        o = m(ids, n_steps=3 * cfg.reasoning.r_max)
+    record("K", "K1_learned_table_clamps_depth", o["n_steps_executed"] == cfg.reasoning.r_max,
+           f"asked {3 * cfg.reasoning.r_max}, ran {o['n_steps_executed']}", f"{cfg.reasoning.r_max}",
+           "a learned loop-index table has r_max rows; deeper inference is undefined and must not be faked")
+
+    c2 = copy.deepcopy(cfg)
+    c2.reasoning.loop_index_embedding_kind = "sinusoidal"
+    torch.manual_seed(0)
+    m2 = CarmaModel(c2).eval()
+    R3 = 3 * cfg.reasoning.r_max
+    with torch.no_grad():
+        o3 = m2(ids, n_steps=R3)
+    codes = m2.loop_embed(torch.arange(R3))
+    distinct = torch.unique(codes, dim=0).shape[0]
+    record("K", "K2_sinusoidal_runs_past_r_max", o3["n_steps_executed"] == R3 and o3["halt_lambda"].shape[1] == R3
+           and torch.isfinite(o3["logits"]).all() and distinct == R3,
+           f"ran {o3['n_steps_executed']} loops, {distinct} distinct loop codes", f"{R3} and {R3}",
+           "the 2R / 3R evaluations need every loop index defined and distinguishable")
+
+    n_target = 20
+    c3 = copy.deepcopy(cfg)
+    c3.backbone = BackboneConfig(**{**asdict(c3.backbone), "d_head": None, "init_n_res": n_target})
+    torch.manual_seed(0)
+    m3 = CarmaModel(c3)
+    want = (2.0 * n_target) ** -0.5
+    wo = m3.core[0].attn.wo.weight
+    got = float(wo.std()) * (wo.shape[1] ** 0.5)          # undo the fan-in factor
+    p0 = sum(x.numel() for x in {id(x): x for x in m.parameters()}.values())
+    p3 = sum(x.numel() for x in {id(x): x for x in m3.parameters()}.values())
+    record("K", "K3_init_n_res_override_sets_residual_scale",
+           abs(m3.res_scale - want) < 1e-9 and abs(got - want) / want < 0.05 and p0 == p3,
+           f"res_scale {m3.res_scale:.4f}, measured {got:.4f}, params {p3:,}", f"{want:.4f}, params {p0:,}",
+           "the override changes the init scale and nothing else")
 
 
 # ===========================================================================
@@ -558,6 +604,7 @@ def main():
     test_world_model(cfg)
     test_gradients(cfg)
     test_compute_decoupling(cfg)
+    test_depth_extrapolation_and_init(cfg)
 
     n_pass = sum(r["pass"] for r in RESULTS)
     print(f"\n{'='*70}\n{n_pass}/{len(RESULTS)} checks passed")

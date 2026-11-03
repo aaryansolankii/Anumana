@@ -55,6 +55,31 @@ def _nig_nll(mu, nu, alpha, beta, y):
             + torch.lgamma(alpha) - torch.lgamma(alpha + 0.5))
 
 
+class SinusoidalLoopEmbedding(nn.Module):
+    """Fixed sin/cos code of the loop index with a single learned gain.
+
+    Defined for every non-negative index, so a model trained at R loops can be
+    run at 2R or 3R; a learned table cannot. `scale` matches the per-channel
+    magnitude of the learned alternative at init (init_embed_std).
+    """
+
+    def __init__(self, d_model: int, scale: float = 0.02, base: float = 10_000.0):
+        super().__init__()
+        half = d_model // 2
+        inv_freq = base ** (-torch.arange(0, half, dtype=torch.float32) / max(1, half))
+        self.register_buffer("inv_freq", inv_freq, persistent=False)
+        self.odd = d_model % 2
+        self.scale = scale
+        self.gain = nn.Parameter(torch.ones(()))
+
+    def forward(self, idx: torch.Tensor) -> torch.Tensor:
+        ang = idx.to(torch.float32)[:, None] * self.inv_freq[None, :]
+        code = torch.cat([ang.sin(), ang.cos()], dim=-1)
+        if self.odd:
+            code = torch.nn.functional.pad(code, (0, 1))
+        return (self.scale * self.gain) * code.to(self.gain.dtype)
+
+
 class CarmaModel(nn.Module):
     def __init__(self, cfg: CarmaConfig, init: bool = True):
         super().__init__()
@@ -75,7 +100,17 @@ class CarmaModel(nn.Module):
 
         rc = cfg.reasoning
         # tells the weight-tied block which iteration it is on
-        self.loop_embed = (nn.Embedding(rc.r_max, D) if rc.loop_index_embedding else None)
+        if not rc.loop_index_embedding:
+            self.loop_embed = None
+        elif rc.loop_index_embedding_kind == "sinusoidal":
+            self.loop_embed = SinusoidalLoopEmbedding(D, scale=bb.init_embed_std)
+        elif rc.loop_index_embedding_kind == "learned":
+            self.loop_embed = nn.Embedding(rc.r_max, D)
+        else:
+            raise ValueError(f"loop_index_embedding_kind={rc.loop_index_embedding_kind!r}")
+        # a learned table has r_max rows; only without one can the loop be run
+        # deeper than it was built (the 2R / 3R extrapolation evaluations)
+        self.loop_extrapolable = not isinstance(self.loop_embed, nn.Embedding)
         self.loop_scale = nn.Parameter(torch.ones(rc.r_max))
         # per-channel gate bounding how much of each loop's update is accepted
         self.loop_gate = (nn.Parameter(torch.zeros(D)) if rc.loop_update_gate else None)
@@ -114,8 +149,9 @@ class CarmaModel(nn.Module):
         """
         bb = self.cfg.backbone
         scheme = bb.init_scheme
-        n_res = max(1, bb.n_prelude_layers + bb.n_core_layers + bb.n_coda_layers)
+        n_res = bb.init_n_res or max(1, bb.n_prelude_layers + bb.n_core_layers + bb.n_coda_layers)
         res_scale = (2.0 * n_res) ** -0.5
+        self.init_n_res, self.res_scale = int(n_res), float(res_scale)
 
         residual_out = set()
         for mod in self.modules():
@@ -182,7 +218,7 @@ class CarmaModel(nn.Module):
         bb, rc = self.cfg.backbone, self.cfg.reasoning
         B, T = input_ids.shape
         R = n_steps if n_steps is not None else rc.r_max
-        R = max(rc.r_min, min(R, rc.r_max))
+        R = max(rc.r_min, R if self.loop_extrapolable else min(R, rc.r_max))
 
         x = self.embed(input_ids)
         cos, sin = self.rope.get(T)
@@ -212,6 +248,8 @@ class CarmaModel(nn.Module):
                 s = s + self.inject(torch.cat([self.inject_norm(s), e], dim=-1))
             if self.loop_embed is not None:
                 s = s + self.loop_embed(torch.full((1,), r, device=s.device, dtype=torch.long))
+            # past r_max (extrapolation only) the last learned per-loop scale is reused
+            r_par = min(r, rc.r_max - 1)
 
             # detach outside the truncated-BPTT window
             if self.training and (R - r) > rc.truncated_bptt_steps:
@@ -220,7 +258,7 @@ class CarmaModel(nn.Module):
             s_in = s
             s, st = self._run_stack(self.core, s, cos, sin, mask)
             moe_stats += st
-            upd = (s - s_in) * self.loop_scale[r]
+            upd = (s - s_in) * self.loop_scale[r_par]
             if self.loop_gate is not None:
                 upd = upd * torch.sigmoid(self.loop_gate)
             s = s_in + upd
@@ -431,10 +469,14 @@ class CarmaModel(nn.Module):
         # The structure head is trained as SUPERVISED structure prediction
         # against a supplied graph, never as unsupervised discovery.
         if a_given is not None and cz is not None and "A_induced" in cz:
-            with torch.autocast(device_type="cuda", enabled=False):
-                a_prob = cz["A_induced"].float().clamp(1e-6, 1 - 1e-6)
+            # F.binary_cross_entropy is refused inside a bf16/fp16 autocast
+            # region ("unsafe to autocast"); compute this term in fp32 with
+            # autocast disabled, then it joins the total like any other term
+            a_ind = cz["A_induced"]
+            with torch.autocast(device_type=a_ind.device.type, enabled=False):
                 terms["structure_proposal"] = F.binary_cross_entropy(
-                    a_prob, (a_given > 0).float())
+                    a_ind.float().clamp(1e-6, 1 - 1e-6), (a_given > 0).float())
+
         # ---- metacognition -----------------------------------------------
         # NOT self-critique. Intrinsic self-correction without external
         # feedback does not improve reasoning and often degrades it

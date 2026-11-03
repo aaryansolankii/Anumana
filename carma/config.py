@@ -47,6 +47,13 @@ class BackboneConfig:
     #               show what it does to signal propagation through the causal
     #               mechanisms, where it attenuates by ~1e-4 per hop.
     init_scheme: str = "fan_in"
+    # Residual-block count behind the 1/sqrt(2 n) damping of the output
+    # projections. None = PARAMETER depth (prelude + core + coda), which for a
+    # weight-tied loop understates the depth the stream actually traverses
+    # (prelude + R*core + coda) and so hands the looped arm a larger residual
+    # scale than a dense arm of equal effective depth (1/sqrt(16) vs 1/sqrt(48)
+    # at the reference shape). train.py --residual-init sets it explicitly.
+    init_n_res: Optional[int] = None
     init_embed_std: float = 0.02
 
     # --- depth layout: prelude -> recurrent core -> coda ---------------------
@@ -103,6 +110,12 @@ class ReasoningConfig:
     # approximation-rate penalty (arXiv:2410.01405): the same function is asked
     # to play a different role at every depth with no way to tell which.
     loop_index_embedding: bool = True
+    # "learned": an r_max-row table (n_steps is clamped to r_max, so the model
+    # cannot be run deeper than it was built). "sinusoidal": a fixed
+    # sin/cos code of the loop index with one learned gain -- defined for
+    # every r, so n_steps may exceed r_max at inference (2R, 3R evaluations;
+    # arXiv:2604.07822 reports depth extrapolation only for training R > 4).
+    loop_index_embedding_kind: str = "learned"
     loop_update_gate: bool = True   # bound each loop's update or expect
                                     # degradation past a few dozen iterations
                                     # (arXiv:2610.11570)
@@ -344,9 +357,31 @@ def carma_large() -> CarmaConfig:
     return c
 
 
+def carma_tiny_r6() -> CarmaConfig:
+    """Unit-test scale, six core passes (the R > 4 regime of arXiv:2604.07822)."""
+    c = carma_tiny()
+    c.name = "carma-tiny-r6"
+    c.reasoning = ReasoningConfig(r_min=1, r_max=6, r_train_mean=6.0)
+    return c
+
+
+def carma_small_r6() -> CarmaConfig:
+    """Reference shape with six core passes. Same parameters as `small`;
+    1.5x its core FLOPs, so dense_flops re-sizes to match."""
+    c = carma_small()
+    c.name = "carma-small-r6"
+    c.reasoning = ReasoningConfig(r_min=1, r_max=6, r_train_mean=6.0)
+    return c
+
+
 PRESETS = {
     "tiny": carma_tiny,
     "small": carma_small,
+    "tiny_r6": carma_tiny_r6,
+    "small_r6": carma_small_r6,
     "base": carma_base,
     "large": carma_large,
 }
+
+# Training depth train.py uses when --r is not given. Existing presets keep 4.
+PRESET_DEFAULT_R = {"tiny": 4, "small": 4, "base": 4, "large": 4, "tiny_r6": 6, "small_r6": 6}

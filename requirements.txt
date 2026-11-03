@@ -21,11 +21,6 @@ numpy>=1.24,<3.0
 # with the standard library, so `datasets`/pyarrow are deliberately NOT here.
 tokenizers>=0.15,<1.0
 
-# carma.budget.budget_table() only: returns the preset comparison as a
-# DataFrame. Imported lazily inside that function, so train.py and the
-# verification suite run without it.
-pandas>=2.0,<4.0
-
 # DO NOT add scipy. Importing it alongside torch pulls a second OpenMP runtime
 # and aborts the process ("OMP: Error #15"); the one place that wanted it (the
 # Hungarian assignment in the alignment probe) has a self-contained

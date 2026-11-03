@@ -1,12 +1,12 @@
 {
   "meta": {
-    "torch": "2.15.0+cpu",
+    "torch": "2.12.0+cpu",
     "python": "3.13.4",
     "platform": "Windows-11-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 71,
-    "n_total": 71,
-    "timestamp": "2026-10-29 12:10:44"
+    "n_pass": 74,
+    "n_total": 74,
+    "timestamp": "2026-11-03 19:24:34"
   },
   "results": [
     {
@@ -565,7 +565,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "25 ms -> 70 ms",
+      "measured": "16 ms -> 51 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -576,6 +576,30 @@
       "measured": "identical",
       "expected": "identical",
       "note": ""
+    },
+    {
+      "group": "K",
+      "id": "K1_learned_table_clamps_depth",
+      "pass": true,
+      "measured": "asked 12, ran 4",
+      "expected": "4",
+      "note": "a learned loop-index table has r_max rows; deeper inference is undefined and must not be faked"
+    },
+    {
+      "group": "K",
+      "id": "K2_sinusoidal_runs_past_r_max",
+      "pass": true,
+      "measured": "ran 12 loops, 12 distinct loop codes",
+      "expected": "12 and 12",
+      "note": "the 2R / 3R evaluations need every loop index defined and distinguishable"
+    },
+    {
+      "group": "K",
+      "id": "K3_init_n_res_override_sets_residual_scale",
+      "pass": true,
+      "measured": "res_scale 0.1581, measured 0.1593, params 1,980,062",
+      "expected": "0.1581, params 1,980,062",
+      "note": "the override changes the init scale and nothing else"
     }
   ]
 }
