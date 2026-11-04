@@ -1,0 +1,27 @@
+[
+  {
+    "arm": "ablated",
+    "seed": 0,
+    "task": "maze",
+    "steps_done": 5000,
+    "tokens_seen": 85760000,
+    "exit": "completed",
+    "match_params": {
+      "ffn_mult": 2.752,
+      "params": 47904029,
+      "padded": true,
+      "target": 45893470
+    },
+    "causal_enabled": false,
+    "weight_tied": true,
+    "workspace": true,
+    "moe": true,
+    "pondernet": true,
+    "residual_init": "match",
+    "init_n_res": 20,
+    "res_scale": 0.15811388300841897,
+    "loop_embed": "learned",
+    "params": 47904029,
+    "trainable": 47510045
+  }
+]
