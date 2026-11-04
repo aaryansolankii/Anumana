@@ -1455,7 +1455,7 @@ def build_model(arm: str, cfg: CarmaConfig, args, device) -> Tuple[nn.Module, di
     meta = {"arm": arm}
     if arm in DENSE_MATCH:
         L, rep = size_dense_to_match(cfg, DENSE_MATCH[arm], cfg.backbone.max_seq_len, args.r)
-        if args.dense_layers:
+        if getattr(args, "dense_layers", 0):
             L = args.dense_layers
             rep = {**rep, "dense_layers": L, "match_target": f"manual:{L}"}
         ws_cfg = cfg.workspace if arm == "dense_workspace" else None

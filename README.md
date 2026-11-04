@@ -1,3 +1,5 @@
+> **Results under audit (4 Nov 2026).** The slot workspace in `carma/workspace.py` pools over all token positions without a causal mask. Under teacher-forced scoring every workspace arm could read the answer token it was scored on, and `results/r3/logs/leak_audit_r3.csv` shows the trained models did exactly that (answer swapped → model follows the swap 100%; answer blanked → chance). All results involving the workspace (rounds 1–3, OOD, maze) are withdrawn. Dense-baseline numbers are unaffected but are a weak baseline under investigation. A causally masked workspace and answer-free scoring are being built; see `leak_audit.py`.
+
 # CARMA
 
 **Causal-Abductive Recurrent Metacognitive Architecture**: an architecture study in PyTorch.
