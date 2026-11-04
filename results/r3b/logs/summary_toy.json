@@ -1,0 +1,24 @@
+[
+  {
+    "arm": "looped_stripped",
+    "seed": 0,
+    "task": "toy",
+    "steps_done": 6000,
+    "tokens_seen": 218112000,
+    "exit": "completed",
+    "causal_enabled": false,
+    "weight_tied": true,
+    "workspace": false,
+    "moe": false,
+    "pondernet": false,
+    "residual_init": "match",
+    "init_n_res": 20,
+    "res_scale": 0.15811388300841897,
+    "loop_embed": "learned",
+    "params": 25144093,
+    "trainable": 24750109,
+    "flops_per_example": 8586195456.0,
+    "tokens_per_example": 71,
+    "chain_tokens_per_example": 0
+  }
+]

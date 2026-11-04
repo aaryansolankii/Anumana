@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+/logs/
+/logs_smoke/
+/checkpoints/
+/checkpoints_smoke/
+/data/
+*.pt

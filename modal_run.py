@@ -14,7 +14,7 @@ image = (
 # A persistent disk so logs and checkpoints survive after the container exits.
 runs = modal.Volume.from_name("anumana-runs", create_if_missing=True)
 
-@app.function(image=image, gpu="A100", cpu=4, timeout=4 * 3600, volumes={"/runs": runs})
+@app.function(image=image, gpu="A100", cpu=8, timeout=4 * 3600, volumes={"/runs": runs})
 def train(args: str, run: str):
     cmd = [sys.executable, "train.py", *args.split(),
            "--log-dir", f"/runs/{run}/logs", "--ckpt-dir", f"/runs/{run}/checkpoints"]

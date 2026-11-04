@@ -6,7 +6,7 @@
     "config": "carma-tiny",
     "n_pass": 74,
     "n_total": 74,
-    "timestamp": "2026-11-03 19:24:34"
+    "timestamp": "2026-11-04 17:53:59"
   },
   "results": [
     {
@@ -565,7 +565,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "16 ms -> 51 ms",
+      "measured": "34 ms -> 98 ms",
       "expected": "increasing",
       "note": ""
     },

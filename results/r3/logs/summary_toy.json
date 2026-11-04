@@ -1,0 +1,26 @@
+[
+  {
+    "arm": "dense_workspace",
+    "seed": 1,
+    "task": "toy",
+    "steps_done": 6000,
+    "tokens_seen": 218112000,
+    "exit": "completed",
+    "dense_layers": 24,
+    "dense_params": 116099584,
+    "dense_gflops": 15.070255104,
+    "carma_params": 45903726,
+    "carma_gflops": 15.05907968,
+    "match_target": "flops",
+    "workspace_every": 4,
+    "residual_init": "match",
+    "init_n_res": 20,
+    "res_scale": 0.15811388300841897,
+    "loop_embed": "",
+    "params": 120569856,
+    "trainable": 120569856,
+    "flops_per_example": 11840337920.0,
+    "tokens_per_example": 71,
+    "chain_tokens_per_example": 0
+  }
+]

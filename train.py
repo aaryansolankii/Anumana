@@ -1455,6 +1455,9 @@ def build_model(arm: str, cfg: CarmaConfig, args, device) -> Tuple[nn.Module, di
     meta = {"arm": arm}
     if arm in DENSE_MATCH:
         L, rep = size_dense_to_match(cfg, DENSE_MATCH[arm], cfg.backbone.max_seq_len, args.r)
+        if args.dense_layers:
+            L = args.dense_layers
+            rep = {**rep, "dense_layers": L, "match_target": f"manual:{L}"}
         ws_cfg = cfg.workspace if arm == "dense_workspace" else None
         bb_d = BackboneConfig(**{**asdict(cfg.backbone), "d_head": None,
                                  "init_n_res": residual_n_res(arm, cfg, args, L)})
@@ -2110,6 +2113,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fraction of token positions used for the per-depth PonderNet loss")
 
     g = p.add_argument_group("model / optimisation")
+    g.add_argument("--dense-layers", type=int, default=0,
+                   help="override the matched layer count of a dense arm (0 = automatic)")
     g.add_argument("--r", type=int, default=None,
                    help="core loops during training (default: 4, or 6 for the *_r6 presets)")
     g.add_argument("--loop-embed", choices=["learned", "sinusoidal"], default="learned",
