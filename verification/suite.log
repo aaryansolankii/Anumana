@@ -1,0 +1,144 @@
+CARMA verification suite | config=carma-tiny | params=1,880,990 | torch 2.14.1+cpu
+
+A. shapes, dtypes, finiteness
+  [PASS] A1_logits_shape: measured=(2, 24, 4096) expected=(2, 24, 4096) 
+  [PASS] A2_slots_shape: measured=(2, 24, 8, 128) expected=(2, 24, 8, 128) per-position slot states (causal workspace)
+  [PASS] A3_adjacency_shape: measured=(2, 8, 8) expected=(2, 8, 8) 
+  [PASS] A4_all_outputs_finite: measured=0 non-finite tensors expected=0 []
+  [PASS] A5_adjacency_in_unit_interval: measured=[0.000, 0.000] expected=[0, 1] 
+  [PASS] A6_no_self_loops: measured=0.0 expected=0.0 
+  [PASS] A7_attention_sink_column_present: measured=11 expected=11 T+1 keys: one position-free sink plus the sequence
+  [PASS] A8_causal_mask_still_holds_with_sink: measured=0.0 expected=0.0 position 0 attends only to the sink and itself
+  [PASS] A9_rows_sum_to_one: measured=2.384e-07 expected=< 1e-5 
+  [PASS] A10_loop_index_embedding_present: measured=4 expected=4 a weight-tied loop without an iteration index carries an approximation-rate penalty
+
+B. determinism and state initialisation
+  [PASS] B1_bitwise_reproducible: measured=0.0 expected=0.0 (identical) 
+  [PASS] B2_default_init_is_deterministic: measured=0.0 expected=0.0 across RNG seeds state_init_std=0: the latent state comes from the prelude, not from noise
+  [PASS] B3_stochastic_arm_is_stochastic: measured=4.9707 expected=> 0 the state_init_std>0 ablation arm remains available and does vary
+
+C. halting distribution
+  [PASS] C1_distribution_normalised: measured=1.192e-07 expected=< 1e-6 checked R = 1..4
+  [PASS] C2_nonnegative: measured=0.00014658707368653268 expected=>= 0 
+  [PASS] C3_normalised_random_lambdas: measured=5.960e-08 expected=< 1e-6 
+  [PASS] C4_lambda_to_1_halts_first: measured=0.9999989867210388 expected=> 0.999 
+  [PASS] C5_lambda_to_0_runs_full: measured=0.9999969601631165 expected=> 0.999 
+  [PASS] C6_kl_finite_nonneg: measured=[0.0260, 0.9664] expected=finite, >= 0 
+  [PASS] C7_adaptive_depth_in_range: measured=4 expected=[1, 4] 
+
+D. causal engine
+  [PASS] D0_no_supplied_graph_no_edges: measured=0.0 expected=0 the structure head still proposes a graph, but it does not drive the mechanism
+  [PASS] D1_P1_null_intervention_identity_hard: measured=2.384e-07 expected=< 1e-5 relative to |z|max = 3.335
+  [PASS] D2_P1_null_intervention_identity_soft: measured=2.682e-07 expected=< 1e-5 
+  [PASS] D3_P1_on_chain_0-1-2-3: measured=2.384e-07 expected=< 1e-5 
+  [PASS] D3_P1_on_fork_0-{1,2}: measured=1.192e-07 expected=< 1e-5 
+  [PASS] D3_P1_on_collider_{0,1}-2: measured=1.192e-07 expected=< 1e-5 
+  [PASS] D3_P1_on_diamond: measured=2.384e-07 expected=< 1e-5 
+  [PASS] D4_P2_nondescendants_exactly_zero: measured=0.0 for every non-descendant expected=exactly 0.0 4 planted graphs, every node intervened
+  [PASS] D5_P2_descendants_strictly_move: measured=all > 0 expected=> 0 sensitive to init scale; see D9
+  [PASS] D6_h_zero_on_dag: measured=0.000e+00 expected=0 log-det form
+  [PASS] D7_h_zero_on_dag_expm: measured=0.000e+00 expected=0 matrix-exp form
+  [PASS] D8_h_positive_on_cycle: measured=1.0862 expected=> 0 log-det leaves its domain and falls back to matrix-exp
+  [PASS] D9_induced_hard_graph_is_acyclic: measured=0.000e+00 expected=0 18 edges from the top-3 readout
+  [PASS] D10_graph_surgery_cuts_parents: measured=0.0 expected=0.0 
+  [PASS] D11_per_hop_gain_fan_in: measured=1.705e-01 expected=> 1e-2 flat_0.02 scheme gives 2.61e-04 -- 2-hop horizon in fp32
+
+E. global workspace
+  [PASS] E1_slot_count_independent_of_T8: measured=8 expected=8 capacity per position does not grow with input length (state is (B,T,S,D))
+  [PASS] E2_competition_normalised_over_slots_T8: measured=1.192e-07 expected=< 1e-5 softmax runs over the slot axis: tokens compete for a fixed budget
+  [PASS] E1_slot_count_independent_of_T64: measured=8 expected=8 capacity per position does not grow with input length (state is (B,T,S,D))
+  [PASS] E2_competition_normalised_over_slots_T64: measured=2.384e-07 expected=< 1e-5 softmax runs over the slot axis: tokens compete for a fixed budget
+  [PASS] E3_no_slot_collapse_at_init: measured=1.057 expected=< 3.0 entropy 2.078 of max 2.079
+  [PASS] E4_slot_update_permutation_equivariant: measured=9.537e-07 expected=< 1e-5 slots carry no positional identity; only the learned mu does
+  [PASS] E5_broadcast_gate_starts_closed: measured=0.1192 expected=< 0.2 broadcast is reported to amplify internal noise; the model must pay to open it
+  [PASS] E6_cumulative_write_matches_prefix_formula: measured=8.941e-07 expected=< 1e-5 slots_t = cumsum(w v) / cumsum(w) over tokens <= t, then write_mlp
+  [PASS] E7_noncausal_module_gated_off_for_decoders: measured=encoder build ok, decoder build refused expected=refused only the audit of pre-v8 checkpoints may pass allow_noncausal_legacy
+  [PASS] E9_folded_broadcast_equals_direct: measured=3.539e-08 expected=< 1e-5 Wk/Wv folded around the slot mix: O(T D^2) instead of O(T S D^2), same function
+  [PASS] E8_gru_and_iterations_absent_in_causal_mode: measured=gru=absent expected=absent one write iteration, position-independent queries (see carma/workspace.py)
+
+F. episodic memory
+  [PASS] F1_starts_empty: measured=0 expected=0 
+  [PASS] F2_empty_read_is_finite: measured=0.0 expected=0.0 and finite 
+  [PASS] F3_read_after_write: measured=0.0000 expected=< 0.3 top-1 cosine 1.0000; top-2 softmax blends neighbours
+  [PASS] F4_read_after_write_top1_exact: measured=0.000e+00 expected=< 1e-5 with top_k=1 retrieval is exact
+  [PASS] F5_capacity_bounded: measured=16/16 expected=16/16 43 writes into 16 slots; LRU eviction, no growth
+  [PASS] F6_reset_clears: measured=0 expected=0 
+
+G. mixture of experts
+  [PASS] G1_output_shape: measured=(2, 32, 128) expected=(2, 32, 128) 
+  [PASS] G2_load_fractions_sum_to_one: measured=1.000000 expected=1.0 
+  [PASS] G3_exactly_k_experts_per_token: measured=2 expected=2 and distinct
+  [PASS] G4_combine_weights_normalised: measured=1.192e-07 expected=< 1e-5 
+  [PASS] G5_bias_rule_flattens_ema_load: measured=with rule 1.013 vs without 1.982 expected=with < without 400 steps, router deliberately collapsed onto one expert; max/mean of the EMA load
+  [PASS] G6_instantaneous_load_stays_lumpy: measured=2.000 expected=> 1.5 (still lumpy) expected: tied router scores make the per-step assignment oscillate between experts rather than spread within a step. The rule balances the average, not the step.
+
+H. world model
+  [PASS] H1_rollout_shape: measured=(4, 2, 64) expected=(4, 2, 64) 
+  [PASS] H2_ema_target_starts_as_copy: measured=0.0 expected=0.0 
+  [PASS] H3_target_has_no_grad: measured=all requires_grad=False expected=True 
+  [PASS] H4_ema_moves_target_toward_online: measured=0.39046 -> 0.38889 expected=decreasing 
+  [PASS] H5_latents_not_collapsed_at_init: measured=28.69 expected=> 2.0 min per-dim std 0.1166; collapse would drive rank to 1
+  [PASS] H6_predictor_is_not_identity: measured=0.0684 expected=> 1e-3 relative change a predictor that returns its input predicts nothing
+  [PASS] H7_no_gradient_into_target_branch: measured=0 target tensors with .grad expected=0 stop-gradient, not the EMA, is the operative anti-collapse ingredient
+
+I. gradient flow
+  [PASS] I1_every_parameter_reached: measured=0 unreached of 159 expected=0 causal graph supplied; 
+  [PASS] I1b_mechanisms_inert_without_a_graph: measured=5 of 10 mechanism tensors receive no gradient expected=> 0 no graph means no edges means no messages: the SCM has nothing to compute
+  [PASS] I2_no_nonfinite_gradients: measured=0 expected=0 
+  [PASS] I3_global_grad_norm_finite: measured=57.303 expected=finite, > 0 
+  [PASS] I4_interventional_terms_conditional: measured=present with supervision, absent without expected=conditional Pearl layer-2/3 terms cannot be synthesised from observational data
+  [PASS] I5_memory_arm_fully_trainable: measured=0 unreached of 170 expected=0 memory on, induced graph, all supervised terms active; 
+
+J. compute/parameter decoupling and budgets
+  [PASS] J1_meta_count_matches_real: measured=1,880,990 vs 1,880,990 expected=equal 
+  [PASS] J2_flops_grow_with_depth: measured=0.551 -> 1.449 GFLOP expected=increasing R = 1 -> 4; parameter count unchanged at 1,880,990
+  [PASS] J3_walltime_grows_with_depth: measured=26 ms -> 89 ms expected=increasing 
+  [PASS] J4_config_roundtrip: measured=identical expected=identical 
+
+K. depth extrapolation and residual-init override (weight-independent)
+  [PASS] K1_learned_table_clamps_depth: measured=asked 12, ran 4 expected=4 a learned loop-index table has r_max rows; deeper inference is undefined and must not be faked
+  [PASS] K2_sinusoidal_runs_past_r_max: measured=ran 12 loops, 12 distinct loop codes expected=12 and 12 the 2R / 3R evaluations need every loop index defined and distinguishable
+  [PASS] K3_init_n_res_override_sets_residual_scale: measured=res_scale 0.1581, measured 0.1587, params 1,880,990 expected=0.1581, params 1,880,990 the override changes the init scale and nothing else
+  [PASS] K4_zero_init_out_projections: measured=0 of 17 non-zero at init; 17 receive gradient expected=0 of 17; > 0 --out-init zero: every residual branch starts at exactly 0 and is still trainable
+
+L. causality of every arm (perturb tokens > p; logits at <= p must move by exactly 0.0)
+  [PASS] L1_toy_grounded: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_ablated: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_dense_params: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_dense_flops: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_dense_cot: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..40 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_dense_workspace: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_looped_stripped: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights
+  [PASS] L1_toy_looped_untied: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_looped_clean: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights
+  [PASS] L1_toy_dense_perceiver: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_toy_dense_registers: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_grounded: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_ablated: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_dense_params: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_dense_flops: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_dense_cot: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_dense_workspace: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_looped_stripped: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights
+  [PASS] L1_maze_looped_untied: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_looped_clean: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights
+  [PASS] L1_maze_dense_perceiver: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L1_maze_dense_registers: measured=max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 expected=0.0 and 0.0 fp32, noise-perturbed weights, MoE exact path
+  [PASS] L6_sparse_moe_path_rounding_bounded: measured=max 0.0e+00; nonzero in 0 of 18 MoE arm-task pairs expected=< 1e-4 NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise
+  [PASS] L2_detects_legacy_leak_dense_workspace: measured=max|dlogit| 2.262e+00 expected=> 0 (leak detected) pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy
+  [PASS] L2_detects_legacy_leak_grounded: measured=max|dlogit| 8.892e-01 expected=> 0 (leak detected) pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy
+  [PASS] L2_detects_legacy_leak_looped_untied: measured=max|dlogit| 6.184e-01 expected=> 0 (leak detected) pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy
+  [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 1.073e+00  NON-CAUSAL  | sparse-MoE kernel rounding 1.2e+00 (bound 0.0001)
+  [PASS] L3_guard_refuses_noncausal_maze_run: measured=[causal] dense_workspace on --task maze is NOT causal (max |d logit| 1 expected=SystemExit hard error before the first step, not a warning
+  [PASS] L4_answer_token_never_in_toy_input: measured=plain: len 69 (=ans_pos); cot: len 94 expected=absent inputs are truncated at the ANS cue (CoT: blanked after each example's own cue)
+  [eval] WARNING N=12: strata below the 200 floor after 204,800 draws: {'hop3plus': 135}. Wilson intervals on these will be wide; raise --eval-per-stratum draws or accept the width.
+  [PASS] L5_hop3plus_reaches_200_at_N12: measured=v8 205 (21,504 draws); v7 rule 135 (14,336 draws) expected=>= 200 v7 stopped at the first batch with no example of an under-filled stratum
+
+======================================================================
+108/108 checks passed
+wrote verification_results.json and verification_report.md
+
+---stderr---
+v8\tests\test_invariants.py:406: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  record("G", "G4_combine_weights_normalised", float((w.sum(-1) - 1).abs().max()) < 1e-5,

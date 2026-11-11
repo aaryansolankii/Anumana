@@ -1,0 +1,26 @@
+device=cpu task=toy arms=['looped_clean'] seeds=[1] bf16=False compile=False attn=sdpa
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 1.0 over 1 evals; cap 20 steps
+[run] toy_looped_clean_seed1 | params 216,000 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | 0.017 GFLOP/ex | 27.0 tok/ex | steps 0->20 | batch 2
+       arm definition: {'arm': 'looped_clean', 'harness': 'v8', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.228 (copy 0.35, n=521)  nondesc 0.232 (copy 1.00, n=367)  self 0.247 (copy 0.20, n=89)  hop1 0.222 (copy 0.22, n=45)  hop2 0.091 (copy 0.09, n=11)  hop3plus 0.111 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.222 (copy 0.32, n=518)  nondesc 0.208 (copy 1.00, n=390)  self 0.311 (copy 0.15, n=74)  hop1 0.273 (copy 0.06, n=33)  hop2 0.077 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.1250 (history 0.125)
+  step      0/20  ex 2  loss 2.3957  acc 0.5000  cos 0.3140  82 tok/s
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.258 (copy 0.20, n=89)  hop1 0.200 (copy 0.22, n=45)  hop2 0.091 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, n=518)  nondesc 0.197 (copy 1.00, n=390)  self 0.257 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.125, 0.000)
+  step      5/20  ex 12  loss 0.3866  acc 1.0000  cos 0.5123  340 tok/s
+  [ckpt] step 6 -> vb_ck_f\toy_looped_clean_seed1_latest.pt
+  [converge] stopping at step 6: converged_flat
+  [gate] looped_clean: copy strata not learned (nondesc 0.199 self 0.258 (>= 0.9)) -- REPORT AS A FAILED RUN
+
+wrote vb_log_f\summary_toy.json
+  looped_clean    lr 0.0003   seed 1  steps      6  examples          12  params      216,000  converged_flat  copy-gate FAILED
+wrote vb_log_f\results_toy.md
+
+---stderr---
+v8\train.py:2573: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  print(f"  step {step:>6}/{total_steps}  ex {examples_seen:,}  loss {float(terms['total']):.4f}"

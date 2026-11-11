@@ -1,0 +1,94 @@
+device=cpu task=toy arms=['dense_flops'] seeds=[0] bf16=False compile=False attn=sdpa
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_dense_flops_seed0_lr0.0001 | params 925,248 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0001 | 0.040 GFLOP/ex | 27.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 925248, 'dense_gflops': 0.103170048, 'carma_params': 434908, 'carma_gflops': 0.096242304, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.258 (copy 0.20, n=89)  hop1 0.200 (copy 0.22, n=45)  hop2 0.091 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, n=518)  nondesc 0.197 (copy 1.00, n=390)  self 0.257 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.000)
+  step      0/10  ex 2  loss 9.5494  acc 0.0000  16 tok/s
+      [eval] N=6 answer            all 0.167 (copy 0.35, n=521)  nondesc 0.172 (copy 1.00, n=367)  self 0.135 (copy 0.20, n=89)  hop1 0.156 (copy 0.22, n=45)  hop2 0.273 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.191 (copy 0.32, n=518)  nondesc 0.203 (copy 1.00, n=390)  self 0.162 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.5000 (history 0.000, 0.500)
+  step      5/10  ex 12  loss 3.2174  acc 0.0000  68 tok/s
+      [eval] N=6 answer            all 0.165 (copy 0.35, n=521)  nondesc 0.180 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.183 (copy 0.32, n=518)  nondesc 0.195 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.000, 0.500, 0.250)
+  step      9/10  ex 20  loss 3.6025  acc 0.0000  56 tok/s
+  [ckpt] step 10 -> vb_ck_f\toy_dense_flops_seed0_lr0.0001_latest.pt
+  [gate] dense_flops: copy strata not learned (nondesc 0.180 self 0.124 (>= 0.9)) -- flagged
+  [smoke] resuming to continue 10 -> 20
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_dense_flops_seed0_lr0.0001 from step 10 (580 tokens)
+[run] toy_dense_flops_seed0_lr0.0001 | params 925,248 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0001 | 0.040 GFLOP/ex | 27.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 925248, 'dense_gflops': 0.103170048, 'carma_params': 434908, 'carma_gflops': 0.096242304, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.165 (copy 0.35, n=521)  nondesc 0.180 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.183 (copy 0.32, n=518)  nondesc 0.195 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.000, 0.500, 0.250, 0.250)
+  step     10/20  ex 22  loss 1.3858  acc 0.5000  17 tok/s
+      [eval] N=6 answer            all 0.167 (copy 0.35, n=521)  nondesc 0.155 (copy 1.00, n=367)  self 0.169 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, n=518)  nondesc 0.192 (copy 1.00, n=390)  self 0.162 (copy 0.15, n=74)  hop1 0.455 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.500, 0.250, 0.250, 0.375)
+  step     15/20  ex 32  loss 1.4099  acc 0.0000  68 tok/s
+      [eval] N=6 answer            all 0.163 (copy 0.35, n=521)  nondesc 0.155 (copy 1.00, n=367)  self 0.146 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.195 (copy 0.32, n=518)  nondesc 0.179 (copy 1.00, n=390)  self 0.149 (copy 0.15, n=74)  hop1 0.485 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.500, 0.250, 0.250, 0.375, 0.375)
+  step     19/20  ex 40  loss 1.1218  acc 1.0000  48 tok/s
+  [ckpt] step 20 -> vb_ck_f\toy_dense_flops_seed0_lr0.0001_latest.pt
+  [gate] dense_flops: copy strata not learned (nondesc 0.155 self 0.146 (>= 0.9)) -- flagged
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_dense_flops_seed0_lr0.001 | params 925,248 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.001 | 0.040 GFLOP/ex | 27.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 925248, 'dense_gflops': 0.103170048, 'carma_params': 434908, 'carma_gflops': 0.096242304, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.221 (copy 0.35, n=521)  nondesc 0.202 (copy 1.00, n=367)  self 0.247 (copy 0.20, n=89)  hop1 0.333 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.32, n=518)  nondesc 0.195 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.303 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.000 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.375)
+  step      0/10  ex 2  loss 9.5494  acc 0.0000  12 tok/s
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.204 (copy 1.00, n=367)  self 0.225 (copy 0.20, n=89)  hop1 0.222 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.111 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.218 (copy 0.32, n=518)  nondesc 0.221 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.152 (copy 0.06, n=33)  hop2 0.308 (copy 0.15, n=13)  hop3plus 0.375 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.375, 0.375)
+  step      5/10  ex 12  loss 2.4046  acc 0.0000  54 tok/s
+      [eval] N=6 answer            all 0.163 (copy 0.35, n=521)  nondesc 0.177 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.181 (copy 0.32, n=518)  nondesc 0.190 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.375, 0.375, 0.250)
+  step      9/10  ex 20  loss 3.3847  acc 0.0000  45 tok/s
+  [ckpt] step 10 -> vb_ck_f\toy_dense_flops_seed0_lr0.001_latest.pt
+  [gate] dense_flops: copy strata not learned (nondesc 0.177 self 0.124 (>= 0.9)) -- flagged
+  [smoke] resuming to continue 10 -> 20
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_dense_flops_seed0_lr0.001 from step 10 (580 tokens)
+[run] toy_dense_flops_seed0_lr0.001 | params 925,248 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.001 | 0.040 GFLOP/ex | 27.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 925248, 'dense_gflops': 0.103170048, 'carma_params': 434908, 'carma_gflops': 0.096242304, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.165 (copy 0.35, n=521)  nondesc 0.180 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.183 (copy 0.32, n=518)  nondesc 0.195 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.375, 0.375, 0.250, 0.250)
+  step     10/20  ex 22  loss 3.0006  acc 0.5000  13 tok/s
+      [eval] N=6 answer            all 0.165 (copy 0.35, n=521)  nondesc 0.180 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.183 (copy 0.32, n=518)  nondesc 0.195 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.375, 0.375, 0.250, 0.250, 0.250)
+  step     15/20  ex 32  loss 1.6189  acc 0.5000  54 tok/s
+      [eval] N=6 answer            all 0.198 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.169 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.32, n=518)  nondesc 0.185 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.424 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.375, 0.375, 0.250, 0.250, 0.250, 0.375)
+  step     19/20  ex 40  loss 1.4561  acc 1.0000  37 tok/s
+  [ckpt] step 20 -> vb_ck_f\toy_dense_flops_seed0_lr0.001_latest.pt
+  [converge] stopping at step 20: converged_flat
+  [gate] dense_flops: copy strata not learned (nondesc 0.199 self 0.169 (>= 0.9)) -- flagged
+
+wrote vb_log_f\summary_toy.json
+  dense_flops     lr 0.0001   seed 0  steps     10  examples          20  params      925,248  completed  copy-gate FAILED
+  dense_flops     lr 0.0001   seed 0  steps     20  examples          40  params      925,248  completed  copy-gate FAILED
+  dense_flops     lr 0.001    seed 0  steps     10  examples          20  params      925,248  completed  copy-gate FAILED
+  dense_flops     lr 0.001    seed 0  steps     20  examples          40  params      925,248  converged_flat  copy-gate FAILED
+wrote vb_log_f\results_toy.md
+
+---stderr---
+v8\train.py:2573: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  print(f"  step {step:>6}/{total_steps}  ex {examples_seen:,}  loss {float(terms['total']):.4f}"

@@ -1,0 +1,93 @@
+device=cpu task=toy arms=['dense_workspace', 'grounded'] seeds=[0] bf16=False compile=False attn=sdpa
+  [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_dense_workspace_seed0_wsmlp-token | params 707,200 | residual init param_depth: n_res 10 scale 0.224 | out-init zero | pos-enc rope | lr 0.0003 | 0.048 GFLOP/ex | 27.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 10, 'dense_params': 661312, 'dense_gflops': 0.073744384, 'carma_params': 434908, 'carma_gflops': 0.066882176, 'match_target': 'flops', 'dense_layers_auto': 10, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 10, 'res_scale': 0.22360679774997896, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.258 (copy 0.20, n=89)  hop1 0.200 (copy 0.22, n=45)  hop2 0.091 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, n=518)  nondesc 0.197 (copy 1.00, n=390)  self 0.257 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.000)
+  step      0/10  ex 2  loss 6.9875  acc 0.0000  18 tok/s
+      [eval] N=6 answer            all 0.177 (copy 0.35, n=521)  nondesc 0.188 (copy 1.00, n=367)  self 0.124 (copy 0.20, n=89)  hop1 0.178 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.224 (copy 0.32, n=518)  nondesc 0.231 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.000, 0.250)
+  step      5/10  ex 12  loss 1.8143  acc 0.0000  86 tok/s
+      [eval] N=6 answer            all 0.169 (copy 0.35, n=521)  nondesc 0.183 (copy 1.00, n=367)  self 0.135 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.195 (copy 0.32, n=518)  nondesc 0.200 (copy 1.00, n=390)  self 0.230 (copy 0.15, n=74)  hop1 0.121 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.000, 0.250, 0.250)
+  step      9/10  ex 20  loss 2.9272  acc 0.0000  69 tok/s
+  [ckpt] step 10 -> vb_ck_f\toy_dense_workspace_seed0_wsmlp-token_latest.pt
+  [gate] dense_workspace: copy strata not learned (nondesc 0.183 self 0.135 (>= 0.9)) -- flagged
+  [smoke] resuming to continue 10 -> 20
+  [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_dense_workspace_seed0_wsmlp-token from step 10 (580 tokens)
+[run] toy_dense_workspace_seed0_wsmlp-token | params 707,200 | residual init param_depth: n_res 10 scale 0.224 | out-init zero | pos-enc rope | lr 0.0003 | 0.048 GFLOP/ex | 27.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 10, 'dense_params': 661312, 'dense_gflops': 0.073744384, 'carma_params': 434908, 'carma_gflops': 0.066882176, 'match_target': 'flops', 'dense_layers_auto': 10, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 10, 'res_scale': 0.22360679774997896, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.167 (copy 0.35, n=521)  nondesc 0.177 (copy 1.00, n=367)  self 0.146 (copy 0.20, n=89)  hop1 0.111 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.197 (copy 0.32, n=518)  nondesc 0.210 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.091 (copy 0.06, n=33)  hop2 0.000 (copy 0.15, n=13)  hop3plus 0.250 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.000, 0.250, 0.250, 0.250)
+  step     10/20  ex 22  loss 2.9493  acc 0.5000  19 tok/s
+      [eval] N=6 answer            all 0.215 (copy 0.35, n=521)  nondesc 0.213 (copy 1.00, n=367)  self 0.191 (copy 0.20, n=89)  hop1 0.267 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.333 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.220 (copy 0.32, n=518)  nondesc 0.226 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.182 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.375 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.250, 0.250, 0.250, 0.375)
+  step     15/20  ex 32  loss 1.9265  acc 0.5000  84 tok/s
+      [eval] N=6 answer            all 0.219 (copy 0.35, n=521)  nondesc 0.213 (copy 1.00, n=367)  self 0.213 (copy 0.20, n=89)  hop1 0.267 (copy 0.22, n=45)  hop2 0.273 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.218 (copy 0.32, n=518)  nondesc 0.223 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.182 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.375 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.250, 0.250, 0.250, 0.375, 0.375)
+  step     19/20  ex 40  loss 2.0531  acc 0.0000  71 tok/s
+  [ckpt] step 20 -> vb_ck_f\toy_dense_workspace_seed0_wsmlp-token_latest.pt
+  [gate] dense_workspace: copy strata not learned (nondesc 0.213 self 0.213 (>= 0.9)) -- flagged
+  [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_grounded_seed0_wsmlp-token | params 434,908 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | 0.039 GFLOP/ex | 27.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.258 (copy 0.20, n=89)  hop1 0.200 (copy 0.22, n=45)  hop2 0.091 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, n=518)  nondesc 0.197 (copy 1.00, n=390)  self 0.257 (copy 0.15, n=74)  hop1 0.212 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.000)
+  step      0/10  ex 2  loss 5.6264  acc 0.0000  10 tok/s
+      [eval] N=6 answer            all 0.198 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.169 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.32, n=518)  nondesc 0.185 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.424 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.375)
+  step      5/10  ex 12  loss 3.4165  acc 0.5000  81 tok/s
+      [eval] N=6 answer            all 0.198 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.169 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.32, n=518)  nondesc 0.185 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.424 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.375, 0.375)
+  step      9/10  ex 20  loss 3.9557  acc 0.0000  69 tok/s
+  [ckpt] step 10 -> vb_ck_f\toy_grounded_seed0_wsmlp-token_latest.pt
+  [gate] grounded: copy strata not learned (nondesc 0.199 self 0.169 (>= 0.9)) -- flagged
+  [smoke] resuming to continue 10 -> 20
+  [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_grounded_seed0_wsmlp-token from step 10 (580 tokens)
+[run] toy_grounded_seed0_wsmlp-token | params 434,908 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | 0.039 GFLOP/ex | 27.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.198 (copy 0.35, n=521)  nondesc 0.199 (copy 1.00, n=367)  self 0.169 (copy 0.20, n=89)  hop1 0.244 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.32, n=518)  nondesc 0.185 (copy 1.00, n=390)  self 0.189 (copy 0.15, n=74)  hop1 0.424 (copy 0.06, n=33)  hop2 0.154 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.375, 0.375, 0.375)
+  step     10/20  ex 22  loss 2.9982  acc 0.5000  23 tok/s
+      [eval] N=6 answer            all 0.246 (copy 0.35, n=521)  nondesc 0.253 (copy 1.00, n=367)  self 0.236 (copy 0.20, n=89)  hop1 0.267 (copy 0.22, n=45)  hop2 0.000 (copy 0.09, n=11)  hop3plus 0.222 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.234 (copy 0.32, n=518)  nondesc 0.241 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.242 (copy 0.06, n=33)  hop2 0.231 (copy 0.15, n=13)  hop3plus 0.125 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.5000 (history 0.000, 0.375, 0.375, 0.375, 0.500)
+  step     15/20  ex 32  loss 3.0116  acc 0.0000  82 tok/s
+      [eval] N=6 answer            all 0.207 (copy 0.35, n=521)  nondesc 0.204 (copy 1.00, n=367)  self 0.225 (copy 0.20, n=89)  hop1 0.222 (copy 0.22, n=45)  hop2 0.182 (copy 0.09, n=11)  hop3plus 0.111 (copy 0.22, n=9)
+      [eval] N=8 answer            all 0.218 (copy 0.32, n=518)  nondesc 0.221 (copy 1.00, n=390)  self 0.203 (copy 0.15, n=74)  hop1 0.152 (copy 0.06, n=33)  hop2 0.308 (copy 0.15, n=13)  hop3plus 0.375 (copy 0.25, n=8)
+      [converge] train exact-match hop3plus = 0.3750 (history 0.000, 0.375, 0.375, 0.375, 0.500, 0.375)
+  step     19/20  ex 40  loss 1.9723  acc 1.0000  47 tok/s
+  [ckpt] step 20 -> vb_ck_f\toy_grounded_seed0_wsmlp-token_latest.pt
+  [gate] grounded: copy strata not learned (nondesc 0.204 self 0.225 (>= 0.9)) -- flagged
+
+wrote vb_log_f\summary_toy.json
+  dense_workspace lr 0.0003   seed 0  steps     10  examples          20  params      707,200  completed  copy-gate FAILED
+  dense_workspace lr 0.0003   seed 0  steps     20  examples          40  params      707,200  completed  copy-gate FAILED
+  grounded        lr 0.0003   seed 0  steps     10  examples          20  params      434,908  completed  copy-gate FAILED
+  grounded        lr 0.0003   seed 0  steps     20  examples          40  params      434,908  completed  copy-gate FAILED
+wrote vb_log_f\results_toy.md
+
+---stderr---
+v8\train.py:2573: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  print(f"  step {step:>6}/{total_steps}  ex {examples_seen:,}  loss {float(terms['total']):.4f}"

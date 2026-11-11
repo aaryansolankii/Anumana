@@ -1,0 +1,19 @@
+
+== audit v8\vb_ck_f\toy_dense_workspace_seed0_S4_latest.pt
+  dense_workspace (v8) causality probe: max |d logit| 0.000e+00 -> causal
+  N=6   all       n=521   true 0.219  corrupt 0.219  follows-corrupt 0.203  pad 0.219  trunc 0.219  (copy 0.35)
+  N=6   nondesc   n=367   true 0.215  corrupt 0.215  follows-corrupt 0.204  pad 0.215  trunc 0.215  (copy 1.00)
+  N=6   self      n=89    true 0.202  corrupt 0.202  follows-corrupt 0.225  pad 0.202  trunc 0.202  (copy 0.20)
+  N=6   hop1      n=45    true 0.244  corrupt 0.244  follows-corrupt 0.178  pad 0.244  trunc 0.244  (copy 0.22)
+  N=6   hop2      n=11    true 0.273  corrupt 0.273  follows-corrupt 0.182  pad 0.273  trunc 0.273  (copy 0.09)
+  N=6   hop3plus  n=9     true 0.333  corrupt 0.333  follows-corrupt 0.111  pad 0.333  trunc 0.333  (copy 0.22)
+  N=8   all       n=518   true 0.216  corrupt 0.216  follows-corrupt 0.237  pad 0.216  trunc 0.216  (copy 0.32)
+  N=8   nondesc   n=390   true 0.228  corrupt 0.228  follows-corrupt 0.269  pad 0.228  trunc 0.228  (copy 1.00)
+  N=8   self      n=74    true 0.189  corrupt 0.189  follows-corrupt 0.108  pad 0.189  trunc 0.189  (copy 0.15)
+  N=8   hop1      n=33    true 0.151  corrupt 0.151  follows-corrupt 0.151  pad 0.151  trunc 0.151  (copy 0.06)
+  N=8   hop2      n=13    true 0.077  corrupt 0.077  follows-corrupt 0.308  pad 0.077  trunc 0.077  (copy 0.15)
+  N=8   hop3plus  n=8     true 0.375  corrupt 0.375  follows-corrupt 0.125  pad 0.375  trunc 0.375  (copy 0.25)
+
+wrote vb_audit_v8.csv (12 rows)
+
+---stderr---

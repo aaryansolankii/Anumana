@@ -1,0 +1,38 @@
+
+== audit v7\v7ck\toy_dense_workspace_seed0_latest.pt
+  dense_workspace (pre-v8) causality probe: max |d logit| 9.747e-01 -> READS FUTURE TOKENS
+  [eval] WARNING N=6: strata below the 8 floor after 204,800 draws: {'hop3plus': 5}. Wilson intervals on these will be wide; raise --eval-per-stratum draws or accept the width.
+  N=6   all       n=517   true 0.193  corrupt 0.201  follows-corrupt 0.192  pad 0.199  trunc 0.199  (copy 0.38)
+  N=6   nondesc   n=367   true 0.204  corrupt 0.212  follows-corrupt 0.188  pad 0.210  trunc 0.212  (copy 1.00)
+  N=6   self      n=89    true 0.180  corrupt 0.180  follows-corrupt 0.169  pad 0.191  trunc 0.180  (copy 0.20)
+  N=6   hop1      n=45    true 0.133  corrupt 0.156  follows-corrupt 0.267  pad 0.133  trunc 0.133  (copy 0.22)
+  N=6   hop2      n=11    true 0.182  corrupt 0.182  follows-corrupt 0.182  pad 0.182  trunc 0.182  (copy 0.09)
+  N=6   hop3plus  n=5     true 0.200  corrupt 0.200  follows-corrupt 0.200  pad 0.200  trunc 0.200  (copy 0.40)
+  [eval] WARNING N=8: strata below the 8 floor after 204,800 draws: {'hop3plus': 5}. Wilson intervals on these will be wide; raise --eval-per-stratum draws or accept the width.
+  N=8   all       n=515   true 0.198  corrupt 0.192  follows-corrupt 0.188  pad 0.198  trunc 0.200  (copy 0.31)
+  N=8   nondesc   n=390   true 0.185  corrupt 0.182  follows-corrupt 0.203  pad 0.179  trunc 0.185  (copy 1.00)
+  N=8   self      n=74    true 0.189  corrupt 0.189  follows-corrupt 0.162  pad 0.203  trunc 0.203  (copy 0.15)
+  N=8   hop1      n=33    true 0.394  corrupt 0.333  follows-corrupt 0.061  pad 0.424  trunc 0.394  (copy 0.06)
+  N=8   hop2      n=13    true 0.231  corrupt 0.231  follows-corrupt 0.231  pad 0.231  trunc 0.231  (copy 0.15)
+  N=8   hop3plus  n=5     true 0.000  corrupt 0.000  follows-corrupt 0.200  pad 0.000  trunc 0.000  (copy 0.20)
+
+== audit v7\v7ck\toy_grounded_seed0_latest.pt
+  grounded (pre-v8) causality probe: max |d logit| 2.729e-01 -> READS FUTURE TOKENS
+  [eval] WARNING N=6: strata below the 8 floor after 204,800 draws: {'hop3plus': 5}. Wilson intervals on these will be wide; raise --eval-per-stratum draws or accept the width.
+  N=6   all       n=517   true 0.197  corrupt 0.192  follows-corrupt 0.193  pad 0.192  trunc 0.195  (copy 0.38)
+  N=6   nondesc   n=367   true 0.196  corrupt 0.188  follows-corrupt 0.202  pad 0.188  trunc 0.194  (copy 1.00)
+  N=6   self      n=89    true 0.213  corrupt 0.213  follows-corrupt 0.157  pad 0.213  trunc 0.213  (copy 0.20)
+  N=6   hop1      n=45    true 0.200  corrupt 0.200  follows-corrupt 0.267  pad 0.200  trunc 0.200  (copy 0.22)
+  N=6   hop2      n=11    true 0.091  corrupt 0.091  follows-corrupt 0.000  pad 0.091  trunc 0.091  (copy 0.09)
+  N=6   hop3plus  n=5     true 0.200  corrupt 0.200  follows-corrupt 0.000  pad 0.200  trunc 0.200  (copy 0.40)
+  [eval] WARNING N=8: strata below the 8 floor after 204,800 draws: {'hop3plus': 5}. Wilson intervals on these will be wide; raise --eval-per-stratum draws or accept the width.
+  N=8   all       n=515   true 0.198  corrupt 0.198  follows-corrupt 0.179  pad 0.198  trunc 0.202  (copy 0.31)
+  N=8   nondesc   n=390   true 0.185  corrupt 0.185  follows-corrupt 0.185  pad 0.185  trunc 0.190  (copy 1.00)
+  N=8   self      n=74    true 0.243  corrupt 0.243  follows-corrupt 0.176  pad 0.243  trunc 0.243  (copy 0.15)
+  N=8   hop1      n=33    true 0.212  corrupt 0.212  follows-corrupt 0.121  pad 0.212  trunc 0.212  (copy 0.06)
+  N=8   hop2      n=13    true 0.231  corrupt 0.231  follows-corrupt 0.154  pad 0.231  trunc 0.231  (copy 0.15)
+  N=8   hop3plus  n=5     true 0.400  corrupt 0.400  follows-corrupt 0.200  pad 0.400  trunc 0.400  (copy 0.20)
+
+wrote vb_audit_v7.csv (24 rows)
+
+---stderr---

@@ -80,8 +80,21 @@ class SinusoidalLoopEmbedding(nn.Module):
         return (self.scale * self.gain) * code.to(self.gain.dtype)
 
 
+def _slice_last_position(cz: dict, B: int, Tc: int) -> dict:
+    """Engine outputs computed over a (B*Tc)-flattened batch, reduced to the
+    LAST position (B, ...), which is what the loss terms consume."""
+    out = {}
+    for k, v in cz.items():
+        if torch.is_tensor(v) and v.dim() >= 1 and v.shape[0] == B * Tc:
+            out[k] = v.reshape(B, Tc, *v.shape[1:])[:, -1]
+        else:
+            out[k] = v
+    return out
+
+
 class CarmaModel(nn.Module):
-    def __init__(self, cfg: CarmaConfig, init: bool = True):
+    def __init__(self, cfg: CarmaConfig, init: bool = True,
+                 allow_noncausal_legacy: bool = False):
         super().__init__()
         self.cfg = cfg
         bb = cfg.backbone
@@ -116,7 +129,9 @@ class CarmaModel(nn.Module):
         self.loop_gate = (nn.Parameter(torch.zeros(D)) if rc.loop_update_gate else None)
 
         self.workspace = GlobalWorkspace(D, cfg.workspace, bb.norm_eps,
-                                         stochastic_slots=rc.state_init_std > 0)
+                                         stochastic_slots=rc.state_init_std > 0,
+                                         decoder=True,
+                                         allow_noncausal_legacy=allow_noncausal_legacy)
         self.causal = CausalEngine(D, cfg.causal, bb.norm_eps) if cfg.causal.enabled else None
         self.causal_to_slots = (
             nn.Parameter(torch.randn(cfg.causal.n_vars, cfg.workspace.n_slots)
@@ -177,6 +192,8 @@ class CarmaModel(nn.Module):
                 if id(mod.weight) in residual_out:
                     std = std * res_scale
                 nn.init.normal_(mod.weight, std=std)
+                if id(mod.weight) in residual_out and getattr(bb, "init_out", "scaled") == "zero":
+                    nn.init.zeros_(mod.weight)
                 if mod.bias is not None and id(mod.bias) not in preset_bias:
                     nn.init.zeros_(mod.bias)
             elif isinstance(mod, nn.GRUCell):
@@ -214,7 +231,14 @@ class CarmaModel(nn.Module):
         do_values: Optional[torch.Tensor] = None,
         a_given: Optional[torch.Tensor] = None,
         generator: Optional[torch.Generator] = None,
+        causal_from: Optional[int] = None,
     ) -> dict:
+        """`causal_from` (v8): first position at which the causal engine's side
+        inputs (a_given, do_mask, do_values) are fully determined by the tokens
+        at or before it. The engine runs on the per-position slot states of
+        positions >= causal_from only, so no earlier position can receive
+        information parsed from later tokens. None = 0 (no side inputs, or the
+        caller accepts that they are sequence-global)."""
         bb, rc = self.cfg.backbone, self.cfg.reasoning
         B, T = input_ids.shape
         R = n_steps if n_steps is not None else rc.r_max
@@ -232,13 +256,15 @@ class CarmaModel(nn.Module):
         if rc.state_init_std > 0:
             s = s + rc.state_init_std * torch.randn(
                 e.shape, device=e.device, dtype=e.dtype, generator=generator)
-        slots = self.workspace.init_slots(B, e.device, e.dtype, generator,
-                                          stochastic=rc.state_init_std > 0)
+        slots0 = self.workspace.init_slots(B, e.device, e.dtype, generator,
+                                           stochastic=rc.state_init_std > 0)
+        slots = slots0
+        per_pos_halt = getattr(rc, "halt_per_position", False)
 
         lambdas: List[torch.Tensor] = []
         step_logits: List[torch.Tensor] = []
         trace = []
-        cum_halt = torch.zeros(B, device=e.device, dtype=e.dtype)
+        cum_halt = None
         n_executed = 0
 
         for r in range(R):
@@ -263,9 +289,27 @@ class CarmaModel(nn.Module):
                 upd = upd * torch.sigmoid(self.loop_gate)
             s = s_in + upd
 
-            s, slots, wattn = self.workspace(s, slots)
+            # per-position slot state (B, T, S, D) in causal mode; queries come
+            # from the position-independent initial slots on every visit
+            s, slots, wattn = self.workspace(s, slots, query_slots=slots0)
 
-            if self.causal is not None:
+            if self.causal is not None and slots.dim() == 4:
+                c0 = int(causal_from or 0)
+                Tc = T - c0
+                S_, D_ = slots.shape[2], slots.shape[3]
+
+                def _rep(x):
+                    if x is None:
+                        return None
+                    return x[:, None].expand(B, Tc, *x.shape[1:]).reshape(B * Tc, *x.shape[1:])
+                cz_all = self.causal(slots[:, c0:].reshape(B * Tc, S_, D_),
+                                     do_mask=_rep(do_mask), do_values=_rep(do_values),
+                                     mode="soft", a_given=_rep(a_given))
+                add = torch.einsum("bnd,ns->bsd", cz_all["readout"],
+                                   self.causal_to_slots).reshape(B, Tc, S_, D_)
+                slots = torch.cat([slots[:, :c0], slots[:, c0:] + add], dim=1)
+                cz = _slice_last_position(cz_all, B, Tc)
+            elif self.causal is not None:
                 cz = self.causal(slots, do_mask=do_mask, do_values=do_values,
                                  mode="soft", a_given=a_given)
                 slots = slots + torch.einsum("bnd,ns->bsd", cz["readout"], self.causal_to_slots)
@@ -280,8 +324,11 @@ class CarmaModel(nn.Module):
             else:
                 mstats = None
 
-            lam = self.metacog.step_halt(s)
+            # v8: per-position halting (B, T); <= v7: mean-pooled over T (B,)
+            lam = self.metacog.step_halt_tokens(s) if per_pos_halt else self.metacog.step_halt(s)
             lambdas.append(lam)
+            if cum_halt is None:
+                cum_halt = torch.zeros_like(lam)
 
             if collect_step_logits:
                 h, _ = self._run_stack(self.coda, s, cos, sin, mask)
@@ -315,8 +362,10 @@ class CarmaModel(nn.Module):
                 if stop:
                     break
 
-        lam_stack = torch.stack(lambdas, dim=1)                 # (B, r_exec)
-        p_halt = halting_distribution(lam_stack)
+        lam_stack = torch.stack(lambdas, dim=-1)                # (B, r) or (B, T, r)
+        Rx = lam_stack.shape[-1]
+        p_halt = halting_distribution(lam_stack.reshape(-1, Rx)).view(lam_stack.shape)
+        e_depth = expected_depth(p_halt.reshape(-1, Rx)).view(lam_stack.shape[:-1])
 
         h, st = self._run_stack(self.coda, s, cos, sin, mask)
         moe_stats += st
@@ -328,7 +377,7 @@ class CarmaModel(nn.Module):
             "slots": slots,
             "halt_lambda": lam_stack,
             "p_halt": p_halt,
-            "expected_depth": expected_depth(p_halt),
+            "expected_depth": e_depth,
             "n_steps_executed": n_executed,
             "causal": cz,
             "moe_stats": moe_stats,
@@ -341,7 +390,7 @@ class CarmaModel(nn.Module):
         if self.world_model is not None:
             # the workspace contents ARE the action/plan the rollout is
             # conditioned on -- this is what makes a constant prediction wrong
-            out["world_model"] = self.world_model(h, actions=slots)
+            out["world_model"] = self.world_model(h, actions=GlobalWorkspace.last(slots))
         return out
 
     # ---------------------------------------------------- explicit CF query
@@ -372,10 +421,12 @@ class CarmaModel(nn.Module):
         mask = causal_mask(T, x.device, x.dtype)
         e, _ = self._run_stack(self.prelude, x, cos, sin, mask)
         s = e
-        slots = self.workspace.init_slots(B, e.device, e.dtype)
+        slots0 = self.workspace.init_slots(B, e.device, e.dtype)
+        slots = slots0
         for _ in range(n_steps):
             s, _ = self._run_stack(self.core, s, cos, sin, mask)
-            s, slots, _ = self.workspace(s, slots)
+            s, slots, _ = self.workspace(s, slots, query_slots=slots0)
+        slots = GlobalWorkspace.last(slots)       # the query is about the whole sequence
         kw = dict(mode="hard", tau=tau, top_k=top_k, a_given=a_given)
         factual = self.causal.counterfactual(slots, None, None, **kw)
         cf = self.causal.counterfactual(slots, do_mask, do_values, **kw)
@@ -385,7 +436,9 @@ class CarmaModel(nn.Module):
     def loss(self, out: dict, targets: torch.Tensor,
              effect_targets: Optional[torch.Tensor] = None,
              a_given: Optional[torch.Tensor] = None,
-             verifier_labels: Optional[torch.Tensor] = None) -> dict:
+             verifier_labels: Optional[torch.Tensor] = None,
+             lm_override: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+             exclude_terms: Tuple[str, ...] = ()) -> dict:
         """The objective that WOULD be optimised.
 
         Never used for training here. It exists so the verification suite can
@@ -402,7 +455,12 @@ class CarmaModel(nn.Module):
         B = targets.shape[0]
         terms = {}
 
-        if "step_logits" in out:
+        p_halt = out["p_halt"]
+        if lm_override is not None:
+            # (scalar, per-example) computed by the caller -- e.g. train.py's
+            # answer-only toy supervision -- replaces the next-token LM term
+            terms["lm"], per_example = lm_override
+        elif "step_logits" in out:
             # PonderNet: expectation of the per-depth loss under p(halt)
             pos = out.get("step_logit_positions")
             if pos is None:
@@ -414,11 +472,22 @@ class CarmaModel(nn.Module):
                 sliced = [(lg, tgt) for lg in out["step_logits"]]
             per = torch.stack([
                 F.cross_entropy(lg.reshape(-1, lg.shape[-1]), tg.reshape(-1),
-                                reduction="none").view(B, -1).mean(-1)
+                                reduction="none").view(B, -1)
                 for lg, tg in sliced
-            ], dim=1)
-            terms["lm"] = (out["p_halt"] * per).sum(-1).mean()
-            per_example = (out["p_halt"] * per).sum(-1)
+            ], dim=-1)                                            # (B, n, R)
+            if p_halt.dim() == 3:
+                # v8 per-position halting: weight each position's per-depth
+                # loss by THAT position's depth distribution
+                Rx = p_halt.shape[-1]
+                pp = (p_halt[:, :-1] if pos is None else
+                      torch.gather(p_halt, 1, pos[..., None].expand(-1, -1, Rx)))
+                weighted = (pp * per).sum(-1)                     # (B, n)
+                terms["lm"] = weighted.mean()
+                per_example = weighted.mean(-1)
+            else:
+                per = per.mean(1)                                 # (B, R), <= v7
+                terms["lm"] = (p_halt * per).sum(-1).mean()
+                per_example = (p_halt * per).sum(-1)
         else:
             lg = out["logits"]
             ce = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]),
@@ -426,7 +495,7 @@ class CarmaModel(nn.Module):
             terms["lm"] = ce.mean()
             per_example = ce.mean(-1)
 
-        terms["halt_kl"] = kl_to_geometric(out["p_halt"],
+        terms["halt_kl"] = kl_to_geometric(p_halt.reshape(-1, p_halt.shape[-1]),
                                            self.cfg.reasoning.halt_prior_lambda).mean()
 
         # ---- causal ------------------------------------------------------
@@ -514,6 +583,8 @@ class CarmaModel(nn.Module):
         terms["route"] = (lp.exp() * cost[None]).sum(-1).mean()
         terms["route_entropy"] = (lp.exp() * lp).sum(-1).mean()   # negative entropy
 
+        for k in exclude_terms:
+            terms.pop(k, None)
         total = sum(getattr(lc, k, 0.0) * v for k, v in terms.items())
         terms["total"] = total
         return terms

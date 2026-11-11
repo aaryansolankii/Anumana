@@ -112,7 +112,15 @@ class MetacognitiveController(nn.Module):
         return self.trunk(self.norm(h).mean(dim=1))
 
     def step_halt(self, h: torch.Tensor) -> torch.Tensor:
+        """<= v7 halting: one probability per SEQUENCE from the mean-pooled
+        state. Reads every position, including future ones, so in a decoder
+        the PonderNet weighting it produces is not causal."""
         return torch.sigmoid(self.halt_head(self.features(h)).squeeze(-1))
+
+    def step_halt_tokens(self, h: torch.Tensor) -> torch.Tensor:
+        """v8 halting: one probability per POSITION from that position's
+        state only (same weights as step_halt, no pooling). (B, T)"""
+        return torch.sigmoid(self.halt_head(self.trunk(self.norm(h))).squeeze(-1))
 
     def route(self, h: torch.Tensor) -> torch.Tensor:
         return torch.log_softmax(self.route_head(self.features(h)), dim=-1)

@@ -1,0 +1,62 @@
+device=cpu task=text arms=['dense_workspace', 'looped_clean', 'grounded'] seeds=[0] bf16=False compile=False attn=sdpa
+  [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+[run] text_dense_workspace_seed0 | params 986,112 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 940224, 'dense_gflops': 0.105086976, 'carma_params': 449884, 'carma_gflops': 0.098219136, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
+  step      0/10  ex 2  loss 8.0771  781 tok/s
+  step      5/10  ex 12  loss 6.1224  795 tok/s
+  step      9/10  ex 20  loss 5.8872  784 tok/s
+  [ckpt] step 10 -> vb_ck_text\text_dense_workspace_seed0_latest.pt
+  [smoke] resuming to continue 10 -> 20
+  [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+[resume] text_dense_workspace_seed0 from step 10 (1,280 tokens)
+[run] text_dense_workspace_seed0 | params 986,112 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 940224, 'dense_gflops': 0.105086976, 'carma_params': 449884, 'carma_gflops': 0.098219136, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
+  step     10/20  ex 22  loss 5.9921  728 tok/s
+  step     15/20  ex 32  loss 5.9218  777 tok/s
+  step     19/20  ex 40  loss 5.9043  786 tok/s
+  [ckpt] step 20 -> vb_ck_text\text_dense_workspace_seed0_latest.pt
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+[run] text_looped_clean_seed0 | params 230,976 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
+       arm definition: {'arm': 'looped_clean', 'harness': 'v8', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
+  step      0/10  ex 2  loss 6.0126  cos 0.1573  3897 tok/s
+  step      5/10  ex 12  loss 6.0993  cos 0.2163  4358 tok/s
+  step      9/10  ex 20  loss 6.2195  cos 0.1445  4194 tok/s
+  [ckpt] step 10 -> vb_ck_text\text_looped_clean_seed0_latest.pt
+  [smoke] resuming to continue 10 -> 20
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+[resume] text_looped_clean_seed0 from step 10 (1,280 tokens)
+[run] text_looped_clean_seed0 | params 230,976 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
+       arm definition: {'arm': 'looped_clean', 'harness': 'v8', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
+  step     10/20  ex 22  loss 6.0398  cos 0.1548  3594 tok/s
+  step     15/20  ex 32  loss 5.9667  cos 0.1810  3530 tok/s
+  step     19/20  ex 40  loss 5.9818  cos 0.1246  3867 tok/s
+  [ckpt] step 20 -> vb_ck_text\text_looped_clean_seed0_latest.pt
+  [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+[run] text_grounded_seed0 | params 449,884 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
+       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
+  step      0/10  ex 2  loss 8.5917  696 tok/s
+  step      5/10  ex 12  loss 8.1828  538 tok/s
+  step      9/10  ex 20  loss 8.5560  535 tok/s
+  [ckpt] step 10 -> vb_ck_text\text_grounded_seed0_latest.pt
+  [smoke] resuming to continue 10 -> 20
+  [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+[resume] text_grounded_seed0 from step 10 (1,280 tokens)
+[run] text_grounded_seed0 | params 449,884 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
+       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
+  step     10/20  ex 22  loss 8.6869  462 tok/s
+  step     15/20  ex 32  loss 8.1835  549 tok/s
+  step     19/20  ex 40  loss 8.3649  539 tok/s
+  [ckpt] step 20 -> vb_ck_text\text_grounded_seed0_latest.pt
+
+wrote vb_log_text\summary_text.json
+  dense_workspace lr 0.0003   seed 0  steps     10  examples          20  params      986,112  completed
+  dense_workspace lr 0.0003   seed 0  steps     20  examples          40  params      986,112  completed
+  looped_clean    lr 0.0003   seed 0  steps     10  examples          20  params      230,976  completed
+  looped_clean    lr 0.0003   seed 0  steps     20  examples          40  params      230,976  completed
+  grounded        lr 0.0003   seed 0  steps     10  examples          20  params      449,884  completed
+  grounded        lr 0.0003   seed 0  steps     20  examples          40  params      449,884  completed
+
+---stderr---
+v8\train.py:2573: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  print(f"  step {step:>6}/{total_steps}  ex {examples_seen:,}  loss {float(terms['total']):.4f}"

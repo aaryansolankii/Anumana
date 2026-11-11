@@ -219,6 +219,7 @@ class MoEFeedForward(nn.Module):
             if cfg.n_shared_experts > 0 else None
         )
         # not parameters: updated by a rule, not by a gradient
+        self.exact_compute = bool(getattr(cfg, "moe_exact_compute", False))
         self.register_buffer("expert_bias", torch.zeros(cfg.n_routed_experts))
         self.register_buffer("load_ema", torch.full((cfg.n_routed_experts,), 1.0 / cfg.n_routed_experts))
 
@@ -236,7 +237,14 @@ class MoEFeedForward(nn.Module):
 
         out = torch.zeros_like(flat)
         counts = torch.zeros(self.n_experts, device=x.device, dtype=scores.dtype)
-        for e in range(self.n_experts):
+        if self.exact_compute:
+            # every expert on every token; unrouted contributions weighted 0
+            w_full = torch.zeros(n_tok, self.n_experts, device=x.device, dtype=weights.dtype)
+            w_full.scatter_add_(1, topi, weights)
+            for e in range(self.n_experts):
+                counts[e] = (topi == e).sum()
+                out = out + self.experts[e](flat) * w_full[:, e:e + 1].to(flat.dtype)
+        for e in (range(self.n_experts) if not self.exact_compute else ()):
             tok_idx, slot_idx = (topi == e).nonzero(as_tuple=True)
             counts[e] = tok_idx.numel()
             if tok_idx.numel() == 0:

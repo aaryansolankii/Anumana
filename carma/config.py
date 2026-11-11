@@ -55,6 +55,12 @@ class BackboneConfig:
     # at the reference shape). train.py --residual-init sets it explicitly.
     init_n_res: Optional[int] = None
     init_embed_std: float = 0.02
+    # "scaled": residual output projections (wo, w2, out_proj) drawn at
+    #           fan-in std x 1/sqrt(2 n_res) (the package default, all runs <= v7).
+    # "zero"  : the same projections start at exactly 0, so every residual branch
+    #           contributes nothing at init and the init scale cannot differ
+    #           between arms of different depth. train.py v8 defaults to "zero".
+    init_out: str = "scaled"
 
     # --- depth layout: prelude -> recurrent core -> coda ---------------------
     n_prelude_layers: int = 2
@@ -68,6 +74,14 @@ class BackboneConfig:
     n_active_experts: int = 2
     n_shared_experts: int = 1
     moe_bias_update_rate: float = 1e-3  # auxiliary-loss-free load balancing
+    # v8. False (default): each expert runs on the batch of tokens routed to it,
+    # so WHICH rows share a GEMM -- and hence the BLAS kernel path and float
+    # rounding -- depends on every other token's routing, future ones
+    # included (measured: ~1e-6 logit differences). True: every expert runs on
+    # all tokens and unrouted contributions are weighted 0, so each row's
+    # result is bitwise independent of every other token, at ~3x the MoE-layer
+    # FFN cost. The causality probe always switches its copy to exact mode.
+    moe_exact_compute: bool = False
 
     def __post_init__(self) -> None:
         if self.d_head is None:
@@ -119,6 +133,12 @@ class ReasoningConfig:
     loop_update_gate: bool = True   # bound each loop's update or expect
                                     # degradation past a few dozen iterations
                                     # (arXiv:2610.11570)
+    # v8: the halting probability is computed PER POSITION from that position's
+    # state. Up to v7 it was mean-pooled over all T positions, so the PonderNet
+    # weighting of the per-depth LM loss read future tokens (a training-time
+    # leak; final-depth logits were unaffected). False reproduces v7 and is
+    # used only to load pre-v8 checkpoints.
+    halt_per_position: bool = True
 
 
 @dataclass
@@ -128,8 +148,24 @@ class WorkspaceConfig:
     n_slots: int = 16             # capacity limit: the whole point of the module
     n_heads: int = 4
     write_temperature: float = 1.0
-    slot_gate: bool = True        # GRU-style gate on slot updates
-    n_write_iters: int = 2        # iterative competition rounds per visit
+    slot_gate: bool = True        # GRU-style gate on slot updates (non-causal mode only)
+    n_write_iters: int = 2        # iterative competition rounds (non-causal mode only)
+    # v8. True = per-position slot states by a prefix-cumulative write, so the
+    # slots read at position t are a function of tokens <= t only. False is the
+    # original Slot-Attention-style write over ALL T tokens, which leaks future
+    # tokens into every position of a decoder; it is kept for encoder-style use
+    # and for loading pre-v8 checkpoints, and decoders refuse to build it.
+    causal: bool = True
+    # causal mode only. "competition": softmax over SLOTS per token, then a
+    # cumulative attention-weighted mean (the workspace). "perceiver": softmax
+    # over TOKENS <= t per slot, no competition (Perceiver/ISAB-style control).
+    write_mode: str = "competition"
+    # causal mode only. Where the write MLP acts. "slot" (default): on every
+    # (position, slot) state after the cumulative write -- the <= v7 placement,
+    # 8*T*S*D^2 FLOPs per visit. "token": on each token's written value BEFORE
+    # the cumulative average (same parameters, 8*T*D^2) -- cheaper, but the
+    # nonlinearity no longer acts on the aggregated slot content.
+    causal_mlp: str = "slot"
 
 
 @dataclass

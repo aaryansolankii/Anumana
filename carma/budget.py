@@ -23,7 +23,7 @@ def count_parameters(cfg: CarmaConfig) -> Dict[str, int]:
     """Exact per-group counts via a meta-device instantiation (allocates no memory)."""
     from .model import CarmaModel
     with torch.device("meta"):
-        m = CarmaModel(cfg, init=False)
+        m = CarmaModel(cfg, init=False, allow_noncausal_legacy=True)  # counted, never run
     return m.param_report()
 
 
@@ -58,6 +58,40 @@ def _stack_flops(bb, n_layers, offset, T):
                for i in range(n_layers))
 
 
+def workspace_flops(ws, T: int, D: int, n_broadcast: int = 2) -> float:
+    """Forward FLOPs of one workspace visit (write + n_broadcast broadcasts).
+
+    Non-causal (<= v7): the slot state is (S, D), so the write MLP and the
+    slot-side broadcast projections cost O(S D^2). Causal (v8): the slot state
+    is per position, (T, S, D), so those same matmuls run T times -- the write
+    MLP alone is 8 T S D^2 (workspace.causal_mlp="slot"; "token" makes it
+    8 T D^2), the broadcast folds k_slots/v_slots around the slot mix
+    (O(T D^2 + T H S D), exact), and the perceiver control adds the masked
+    T x T score/value products (~2 S T^2 D)."""
+    S = ws.n_slots
+    kv = 2 * T * 2 * D * D                                   # k_in, v_in over tokens
+    if not getattr(ws, "causal", False):
+        write = ws.n_write_iters * (2 * S * D * D + 2 * 2 * S * T * D + 2 * S * D * D * 3) + kv
+        bcast = 2 * T * D * D + 2 * S * 2 * D * D + 2 * 2 * T * S * D + 2 * T * D * D
+        return write + n_broadcast * bcast
+    write = kv + 2 * S * D * D                               # queries from the S initial slots
+    if getattr(ws, "write_mode", "competition") == "perceiver":
+        write += 2 * S * T * T * D                           # masked scores + values (~half used)
+    else:
+        write += 2 * S * T * D + 2 * S * T * D               # scores + cumulative weighted values
+    if getattr(ws, "causal_mlp", "slot") == "slot":
+        write += 2 * T * S * (D * 2 * D + 2 * D * D)         # write MLP per (position, slot)
+    else:
+        write += 2 * T * (D * 2 * D + 2 * D * D)             # write MLP per token value
+    H = ws.n_heads
+    bcast = (2 * T * D * D                                   # q_tok
+             + 2 * T * D * D                                 # fold k_slots into the query
+             + 2 * 2 * T * H * S * D                         # scores + slot mix, per head
+             + 2 * T * D * D                                 # v_slots after the mix
+             + 2 * T * D * D)                                # out_proj
+    return write + n_broadcast * bcast
+
+
 def count_flops(cfg: CarmaConfig, seq_len: int = 1024, n_steps: Optional[int] = None) -> Dict[str, float]:
     """Forward FLOPs for one sequence of `seq_len` tokens at `n_steps` core loops."""
     bb, rc = cfg.backbone, cfg.reasoning
@@ -74,11 +108,8 @@ def count_flops(cfg: CarmaConfig, seq_len: int = 1024, n_steps: Optional[int] = 
     f["coda"] = _stack_flops(bb, bb.n_coda_layers, bb.n_prelude_layers + bb.n_core_layers, T)
     f["state_injection"] = 2 * T * (2 * D) * D * R
 
-    # workspace: write (iterative, slots x tokens) + broadcast (tokens x slots)
-    write = ws.n_write_iters * (2 * S * D * D + 2 * 2 * S * T * D + 2 * S * D * D * 3)
-    write += 2 * T * 2 * D * D                      # k_in, v_in over tokens
-    bcast = 2 * T * D * D + 2 * S * 2 * D * D + 2 * 2 * T * S * D + 2 * T * D * D
-    f["workspace"] = (write + 2 * bcast) * R        # broadcast runs twice per loop
+    # workspace: write + broadcast (tokens x slots); broadcast runs twice per loop
+    f["workspace"] = workspace_flops(ws, T, D) * R
 
     # causal engine (soft mode): extraction, graph, mechanisms
     extract = 2 * (T * 2 * D * dv + Nv * dv * dv + 2 * Nv * T * dv + Nv * dv * dv)

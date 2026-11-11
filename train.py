@@ -4,7 +4,90 @@
 THIS SCRIPT LAUNCHES NOTHING BY ITSELF. It is the runnable artifact; starting a
 run is a deliberate act (`python train.py --task text ...`).
 
-Eight arms. The first four are the original comparison; the last four are the
+=============================================================================
+v8 -- LEAK-PROOF HARNESS (supersedes every earlier toy result; see
+methods_leak_note.md). What changed, for every arm and every task:
+
+  * Toy input is TRUNCATED AT THE ANS CUE: the answer token is never in the
+    model input (asserted on the first batch). --toy-supervision answer (the
+    default, all arms) is CE at the cue only -- no LM loss over the prefix.
+    dense_cot: loss on the chain tokens + the answer; compact layout (ANS
+    right after the chain). --toy-supervision lm is the diagnostic prefix LM.
+  * Causal workspace (workspace.causal=True, the default; decoders refuse the
+    old one): per-position slot states from a prefix-cumulative write,
+    slots_t = cumsum_{j<=t}(w v) / cumsum_{j<=t}(w), one write iteration,
+    queries from the position-independent initial slots, no GRU (carma/
+    workspace.py says why). Slots carry across loops per position. Memory
+    O(T*S*D) per visit. --ws-mlp token is a cheaper write-MLP placement.
+  * CARMA's causal engine receives the parsed graph/do() only from the DO
+    value token onward (world.causal_from); halting is per position (the
+    pooled v7 halting made the PonderNet weighting read future tokens).
+  * A CAUSALITY GUARD runs before step 0 of every run: tokens after p are
+    perturbed and logits at <= p (and p_halt) must move by exactly 0.0 in
+    fp32, on a noise-perturbed CPU copy (zero-initialised branches would hide
+    a leak at init). Failure is a hard error. Sparse MoE kernel rounding
+    (~1e-6, routing-dependent GEMM row sets) is bounded separately at 1e-4;
+    --moe-compute exact is bitwise.
+  * Eval: the fixed-set builder no longer stops at the first batch lacking an
+    under-filled stratum (why N=12 hop3plus held 135, not 200); per-stratum
+    copy baseline printed beside every accuracy; long-format CSV gains
+    `metric`, `examples_seen`, `lr`, `n_slots`; `--report` writes per-arm,
+    per-seed tables with Wilson intervals, never pooled.
+  * Baseline repairs: --lr-sweep, --out-init zero (default), convergence
+    stopping on a SEPARATE monitor set (--converge-patience/-delta/-min-steps,
+    --steps is the cap), --train-strata hop1 + --target-acc (steps-to-99%),
+    --pos-enc nope, --dense-layers, examples_seen logged everywhere.
+  * New arms: looped_clean (plain CE, full BPTT, loop branch x 1/R, sandwich
+    norm, copy-strata pass gate), dense_perceiver (causal Perceiver/ISAB
+    bottleneck, softmax over tokens, no competition), dense_registers (causal
+    register tokens; default count = slot count).
+  * --audit CKPT... (ported from leak_audit.py): any harness version, true /
+    corrupted / PAD answer / truncated input, per-stratum Wilson intervals.
+  Pre-v8 checkpoints cannot be resumed (aborts with a pointer to --audit).
+
+v8 recipes (run_plan_v8.md sizes them for ~8 A100-hours):
+
+    COMMON="--task toy --preset small --batch 512 --toy-vars 12 --toy-values 5 \
+            --toy-max-edges 24 --eval-vars 20 --eval-per-stratum 200 \
+            --residual-init match --weight-decay 0.1 --warmup 300 \
+            --ckpt-dir ckpt_v8 --log-dir logs_v8"
+    # 1. dense diagnostics (round-3 depth pinned)
+    python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 \
+        --train-strata hop1 --lr-sweep 3e-4,1e-3 --steps 2000 --eval-every 200 \
+        --converge-min-steps 1000
+    python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 \
+        --train-strata hop1 --lr $LR --steps 2000 --eval-every 200 --toy-supervision lm
+    python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 \
+        --train-strata hop1 --lr $LR --steps 2000 --eval-every 200 --pos-enc nope
+    python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 --train-rebalance \
+        --lr-sweep 1e-4,3e-4,1e-3 --steps 6000 --eval-every 500 --converge-min-steps 3000
+    # 2. causal dense+workspace, 8 slots, 2 seeds
+    python train.py $COMMON --arms dense_workspace --dense-layers 24 --n-slots 8 --seeds 0,1 \
+        --train-rebalance --lr $LR --steps 4000 --eval-every 500 --converge-min-steps 2000
+    # 3. CoT (valid only if the gold-chain upper bound >= 0.95: `cot_valid`)
+    python train.py $COMMON --arms dense_cot --dense-layers 24 --seeds 0 --train-rebalance \
+        --lr $LR --steps 6000 --eval-every 500 --converge-min-steps 3000
+    # 4. clean loop (a run that fails the copy gate is a FAILED run)
+    python train.py $COMMON --arms looped_clean --seeds 0 --train-rebalance \
+        --lr-sweep 1e-3,3e-4,1e-4 --steps 4000 --eval-every 500 --converge-min-steps 2000
+    # 5. bottleneck controls: matched slots; registers depth-matched to run 2's FLOPs
+    python train.py $COMMON --arms dense_perceiver --dense-layers 24 --n-slots 8 --seeds 0 \
+        --train-rebalance --lr $LR --steps 4000 --eval-every 500
+    python train.py $COMMON --arms dense_registers --dense-layers 41 --n-registers 8 --seeds 0 \
+        --train-rebalance --lr $LR --steps 4000 --eval-every 500
+    # slot-count sweep (outside the 8-hour budget): one call per S in 1 2 4 8 16
+    python train.py $COMMON --arms dense_workspace --dense-layers 24 --n-slots $S --seeds 0,1,2 \
+        --train-rebalance --lr $LR --steps 4000 --eval-every 500
+    # afterwards
+    python train.py --report logs_v8
+    python train.py --audit ckpt_v8/*_latest.pt --audit-out audit_v8.csv
+
+FLOP note: with per-position slot states the looped CARMA arm costs more
+than in v7, so auto FLOP-matching sizes dense_flops to 37 (8 slots) / 49
+(16 slots) layers instead of 24; the recipes pin --dense-layers 24 and say so.
+=============================================================================
+
+Eleven arms. The first four are the original comparison; the rest are the
 attribution controls a reviewer demands before "dense cannot, looped can".
 
   grounded         full looped model, causal engine on, graph read from TOKENS.
@@ -29,6 +112,14 @@ attribution controls a reviewer demands before "dense cannot, looped can".
                    embedding kept. Attributes the gain to the loop alone.
   looped_untied    same effective depth, weights UNTIED per loop (R copies of
                    the core). The only control separating recurrence from depth.
+  looped_clean     (v8) the clean loop-only control: plain CE, no auxiliary
+                   losses, full backprop through all R passes, loop branch
+                   scaled by 1/R, sandwich norm; logs token-wise cosine of the
+                   final loop state and per-pass residual RMS; must pass the
+                   copy-strata gate or it is reported as a failed run.
+  dense_perceiver  (v8) dense_flops + a causal Perceiver/ISAB bottleneck at the
+                   same slot count: softmax over tokens <= t, no competition.
+  dense_registers  (v8) dense trunk + causal register tokens (count = slots).
 
 Every arm prints its parameter count, MEASURED forward FLOPs per example
 (torch FlopCounterMode on one real example -- the same instrument for every
@@ -278,19 +369,28 @@ try:
     from carma.model import CarmaModel
     from carma.primitives import RMSNorm, RotaryCache, build_stack, causal_mask
     from carma.workspace import GlobalWorkspace
-    from carma.budget import count_parameters, count_flops
+    from carma.budget import count_parameters, count_flops, workspace_flops
     from tasks import build_task, procedural_metrics
 except ImportError as exc:  # pragma: no cover
     sys.exit(f"cannot import the `carma` package ({exc}).\n"
              "Put train.py next to the carma/ directory, or set PYTHONPATH to it.")
 
+HARNESS_VERSION = "v8"
 PROCEDURAL = ("sudoku", "maze", "arith")      # fresh-generated, no corpus
 ARMS = ("grounded", "ablated", "dense_params", "dense_flops",
-        "dense_cot", "dense_workspace", "looped_stripped", "looped_untied")
+        "dense_cot", "dense_workspace", "looped_stripped", "looped_untied",
+        # v8
+        "looped_clean", "dense_perceiver", "dense_registers")
 # every dense-architecture arm and the budget it is sized against
 DENSE_MATCH = {"dense_params": "params", "dense_flops": "flops",
-               "dense_cot": "flops", "dense_workspace": "flops"}
-LOOPED_ARMS = ("grounded", "ablated", "looped_stripped", "looped_untied")
+               "dense_cot": "flops", "dense_workspace": "flops",
+               "dense_perceiver": "flops", "dense_registers": "flops"}
+# arms built on CarmaModel (take a_given / do(), CARMA's auxiliary objective)
+CARMA_ARMS = ("grounded", "ablated", "looped_stripped", "looped_untied")
+# arms with a loop-count knob (n_steps; scored at every --eval-loops depth)
+LOOPED_ARMS = CARMA_ARMS + ("looped_clean",)
+# arms whose dense trunk carries a slot bottleneck, and its write rule
+BOTTLENECK_ARMS = {"dense_workspace": "competition", "dense_perceiver": "perceiver"}
 
 
 # ===========================================================================
@@ -364,7 +464,7 @@ class SCMWorld:
 
     def __init__(self, n_vars: int = 12, n_values: int = 5, max_edges: int = 24,
                  vocab_vars: Optional[int] = None, edge_order: str = "shuffled",
-                 hide_order: bool = False, cot: bool = False):
+                 hide_order: bool = False, cot: bool = False, cot_layout: str = "compact"):
         """
         vocab_vars  size of the VARIABLE token block. Defaults to n_vars. Pass the
                     LARGEST world you will evaluate on so that a model trained on
@@ -377,9 +477,20 @@ class SCMWorld:
                     oracle is computed in true order and is unaffected.
         cot         append the oracle chain -- every AFFECTED variable's post-
                     intervention value, in true topological order -- between
-                    QRY and ANS. Used by the dense_cot arm only.
+                    QRY and ANS. Used by the dense_cot arm only. The chain is
+                    the inductive `var=value` trace: each step's value is a
+                    function of the graph, the observed values and EARLIER
+                    steps only, emitted as the token pair (VAR_i, VAL_v).
+        cot_layout  "compact" (v8): CHAIN (VAR VAL)*n ANS VAL EOS, then PAD, so
+                    the ANS cue sits right after the chain and its position
+                    varies per example (batch["ans_cue"]). "fixed" (<= v7):
+                    the chain block is PAD-filled to 2N tokens and ANS sits at
+                    a fixed offset -- a model trained on it had to learn to
+                    emit runs of PAD before answering. Kept for old checkpoints.
         """
         assert edge_order in ("shuffled", "topological"), edge_order
+        assert cot_layout in ("compact", "fixed"), cot_layout
+        self.cot_layout = cot_layout
         self.N, self.K, self.E = n_vars, n_values, max_edges
         self.NV = vocab_vars or n_vars
         assert self.NV >= n_vars, "vocab_vars must cover n_vars"
@@ -401,6 +512,12 @@ class SCMWorld:
         self.seq_len = self.off_ans + 3                       # ANS VAL EOS
         self.ans_pos = self.off_ans + 1
         self.ans_cue_pos = self.off_ans                       # the ANS cue predicts it
+        # (compact CoT: off_ans/ans_cue_pos are the LATEST possible cue; the
+        # per-example cue is batch["ans_cue"])
+        self.compact_cot = cot and cot_layout == "compact"
+        # first position at which graph AND do() are fully in the prefix: the
+        # earliest position CARMA's engine may receive the parsed side inputs
+        self.causal_from = self.off_do + 2
         upper = np.triu_indices(n_vars, 1)
         self._pairs = np.stack(upper, axis=1)                 # (P, 2)
         self.max_possible_edges = len(self._pairs)
@@ -477,13 +594,23 @@ class SCMWorld:
                     ids[b, c + 2 * s_] = self.VAR0 + lab[b, j]
                     ids[b, c + 2 * s_ + 1] = self.VAL0 + Zc[b, j]
                 chain_lens[b] = len(nodes)
-            c += 2 * N
+            if self.compact_cot:
+                cue = c + 2 * chain_lens                      # ANS right after the chain
+                ar = np.arange(B)
+                ids[ar, cue] = self.ANS
+                ids[ar, cue + 1] = self.VAL0 + ans
+                ids[ar, cue + 2] = self.EOS
+                c = self.seq_len
+            else:
+                c += 2 * N
         else:
             chain_lens = np.zeros(B, dtype=np.int64)
-        assert c == self.off_ans, (c, self.off_ans)
-        ids[:, c] = self.ANS; c += 1
-        ids[:, c] = self.VAL0 + ans; c += 1
-        ids[:, c] = self.EOS; c += 1
+        if not self.compact_cot:
+            assert c == self.off_ans, (c, self.off_ans)
+            cue = np.full(B, self.off_ans, dtype=np.int64)
+            ids[:, c] = self.ANS; c += 1
+            ids[:, c] = self.VAL0 + ans; c += 1
+            ids[:, c] = self.EOS; c += 1
         assert c == self.seq_len, (c, self.seq_len)
 
         # ground truth handed to the causal engine (label space, like the tokens)
@@ -507,7 +634,56 @@ class SCMWorld:
             "n_edges": torch.from_numpy(A.sum((1, 2)).astype(np.int64)),
             "n_affected": torch.from_numpy(affected.sum(1).astype(np.int64)),
             "chain_len": torch.from_numpy(chain_lens),
+            "ans_cue": torch.from_numpy(cue.astype(np.int64)),
         }
+
+    # ------------------------------------------------------------------
+    # v8 leak-proof input: the answer token is NEVER part of the model input
+    # ------------------------------------------------------------------
+    def model_input(self, ids: torch.Tensor, ans_cue: Optional[torch.Tensor] = None) -> torch.Tensor:
+        """The sequence truncated at the ANS cue (the cue is the LAST input
+        position and its logit predicts the answer). Compact CoT: truncated at
+        the latest cue in the batch, everything after each example's own cue
+        blanked to PAD, so no example's answer is in the input."""
+        if not self.compact_cot:
+            return ids[:, :self.ans_cue_pos + 1]
+        assert ans_cue is not None, "compact CoT needs the per-example cue"
+        L = int(ans_cue.max()) + 1
+        x = ids[:, :L].clone()
+        after = torch.arange(L, device=ids.device)[None] > ans_cue.to(ids.device)[:, None]
+        x[after] = self.PAD
+        return x
+
+    def assert_answer_absent(self, x: torch.Tensor, ans_cue: torch.Tensor) -> None:
+        """Hard check: nothing after an example's ANS cue is in its input."""
+        cue = ans_cue.to(x.device)
+        if x.shape[1] > int(cue.max()) + 1:
+            raise AssertionError(f"input length {x.shape[1]} extends past the last ANS cue {int(cue.max())}")
+        after = torch.arange(x.shape[1], device=x.device)[None] > cue[:, None]
+        if bool((x[after] != self.PAD).any()):
+            raise AssertionError("a token after the ANS cue is present in the model input")
+
+    def sample_strata(self, rng: np.random.Generator, batch: int, allowed: List[int],
+                      max_rounds: int = 256) -> dict:
+        """A training batch restricted to the strata indices in `allowed`
+        (SCMWorld.stratum_names order), by rejection over the native generator.
+        Used by the hop-1 diagnostic (--train-strata hop1)."""
+        keep, have = [], 0
+        chunk = max(256, 4 * batch)
+        for _ in range(max_rounds):
+            b = self.sample(rng, chunk)
+            sel = torch.isin(SCMWorld.strata(b["hop"]), torch.tensor(allowed))
+            if bool(sel.any()):
+                keep.append({k: v[sel] for k, v in b.items()})
+                have += int(sel.sum())
+            if have >= batch:
+                break
+        if have < batch:
+            raise RuntimeError(f"--train-strata: only {have}/{batch} examples of strata {allowed} "
+                               f"in {max_rounds * chunk:,} draws")
+        out = {k: torch.cat([p[k] for p in keep])[:batch] for k in keep[0]}
+        self.last_mix = {"pool": int(have)}
+        return out
 
     # ------------------------------------------------------------------
     # decoders: the ONLY channel by which any arm learns the graph or the
@@ -835,28 +1011,48 @@ class StratifiedEvalSet:
     """
 
     def __init__(self, world: "SCMWorld", n_per: int = 200, seed: int = 12345,
-                 batch: int = 512, max_draws: int = 400):
+                 batch: int = 512, max_draws: int = 2000, only: Optional[List[str]] = None,
+                 legacy_early_stop: bool = False):
+        """max_draws (v8: 2000 batches, was 400) bounds generation; hop3plus is
+        the scarce stratum. `only` restricts the set to the named strata (the
+        convergence monitor keeps just the hardest one).
+
+        v8 FIX: <= v7 stopped drawing the first time a batch contained no
+        example of ANY under-filled stratum. Once only hop3plus (~1% of draws)
+        was short, a single 512-draw batch without one ended generation, so
+        the 200 floor was routinely missed whatever the budget.
+        `legacy_early_stop=True` reproduces that, only so the audit can rebuild
+        a pre-v8 run's exact eval set."""
         self.world = world
         self.names = SCMWorld.stratum_names()
         rng = np.random.default_rng(seed)
-        keep = {k: [] for k in ("input_ids", "A", "obs_values", "query", "answer", "hop", "do_node", "do_value")}
+        keep = {k: [] for k in ("input_ids", "A", "obs_values", "query", "answer", "hop", "do_node",
+                                "do_value", "ans_cue", "chain_len")}
         counts = np.zeros(len(self.names), dtype=np.int64)
+        target = np.array([n_per if (only is None or nm in only) else 0 for nm in self.names])
+        self.draws = 0
         for _ in range(max_draws):
             b = world.sample(rng, batch)
+            self.draws += batch
             strat = SCMWorld.strata(b["hop"]).numpy()
-            need = counts < n_per
+            need = counts < target
             sel = need[strat]                       # keep examples from under-filled strata
             if not sel.any():
-                break
+                if legacy_early_stop:
+                    break
+                continue
             for k in keep:
                 keep[k].append(b[k][torch.from_numpy(sel)])
             counts += np.bincount(strat[sel], minlength=len(self.names))
-            if (counts >= n_per).all():
+            if (counts >= target).all():
                 break
+        if not keep["hop"]:
+            raise RuntimeError(f"StratifiedEvalSet N={world.N}: no examples of {only or self.names} in "
+                               f"{self.draws:,} draws")
         self.data = {k: torch.cat(v, 0) for k, v in keep.items()}
         self.strat = SCMWorld.strata(self.data["hop"])
         self.counts = {nm: int((self.strat == i).sum()) for i, nm in enumerate(self.names)}
-        short = {nm: c for nm, c in self.counts.items() if c < n_per}
+        short = {nm: c for nm, c, t in zip(self.counts, self.counts.values(), target) if c < t}
         if short:
             print(f"  [eval] WARNING N={world.N}: strata below the {n_per} floor after "
                   f"{max_draws * batch:,} draws: {short}. Wilson intervals on these will be wide; "
@@ -1127,19 +1323,28 @@ class DenseBaseline(nn.Module):
     """
 
     def __init__(self, bb: BackboneConfig, n_layers: int,
-                 workspace_cfg=None, workspace_every: int = 0):
+                 workspace_cfg=None, workspace_every: int = 0, n_registers: int = 0,
+                 allow_noncausal_legacy: bool = False):
         super().__init__()
         self.cfg = bb
         self.n_layers = n_layers
         self.embed = nn.Embedding(bb.vocab_size, bb.d_model)
-        self.rope = RotaryCache(bb.d_head, bb.max_seq_len, bb.rope_theta)
+        # dense_registers arm: `n_registers` learned tokens PREPENDED to every
+        # sequence. Under the causal mask they can be read by every position
+        # but can only attend to each other, so they add memory capacity and
+        # attention-sink keys at a matched slot count WITHOUT a write path.
+        self.n_registers = int(n_registers)
+        self.registers = (nn.Parameter(torch.randn(self.n_registers, bb.d_model) * bb.init_embed_std)
+                          if self.n_registers else None)
+        self.rope = RotaryCache(bb.d_head, bb.max_seq_len + self.n_registers, bb.rope_theta)
         self.blocks = build_stack(bb, n_layers, moe_offset=0)
         # dense_workspace arm: the SAME slot-competition workspace the looped
         # core visits once per loop, visited here once every `workspace_every`
         # blocks (set to n_core_layers so the visit cadence per block matches).
         # This is Niu 2606.20737's control: if a dense model with a re-readable
         # shared memory closes the gap, the loop was not the operative factor.
-        self.workspace = (GlobalWorkspace(bb.d_model, workspace_cfg, bb.norm_eps)
+        self.workspace = (GlobalWorkspace(bb.d_model, workspace_cfg, bb.norm_eps, decoder=True,
+                                          allow_noncausal_legacy=allow_noncausal_legacy)
                           if workspace_cfg is not None else None)
         self.workspace_every = workspace_every
         self.final_norm = RMSNorm(bb.d_model, bb.norm_eps)
@@ -1153,12 +1358,17 @@ class DenseBaseline(nn.Module):
         n_res = bb.init_n_res or max(1, self.n_layers)
         res_scale = (2.0 * n_res) ** -0.5
         self.init_n_res, self.res_scale = int(n_res), float(res_scale)
+        # v8: the workspace broadcast's out_proj is a residual output projection
+        # too (CarmaModel always counted it; v7's DenseBaseline did not)
         residual_out = set()
         for m in self.modules():
             if hasattr(m, "wo"):
                 residual_out.add(id(m.wo.weight))
             if hasattr(m, "w2"):
                 residual_out.add(id(m.w2.weight))
+            if isinstance(getattr(m, "out_proj", None), nn.Linear):
+                residual_out.add(id(m.out_proj.weight))
+        zero_out = getattr(bb, "init_out", "scaled") == "zero"
         for m in self.modules():
             if isinstance(m, nn.Embedding):
                 nn.init.normal_(m.weight, std=bb.init_embed_std)
@@ -1167,31 +1377,41 @@ class DenseBaseline(nn.Module):
                 if id(m.weight) in residual_out:
                     std *= res_scale
                 nn.init.normal_(m.weight, std=std)
+                if zero_out and id(m.weight) in residual_out:
+                    nn.init.zeros_(m.weight)
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
 
     def forward(self, input_ids: torch.Tensor, **_) -> dict:
         B, T = input_ids.shape
         x = self.embed(input_ids)
-        cos, sin = self.rope.get(T)
-        mask = causal_mask(T, x.device, x.dtype)
+        R0 = self.n_registers
+        if R0:
+            x = torch.cat([self.registers[None].expand(B, -1, -1).to(x.dtype), x], dim=1)
+        T2 = T + R0
+        cos, sin = self.rope.get(T2)
+        mask = causal_mask(T2, x.device, x.dtype)
         moe_stats = []
-        slots = (self.workspace.init_slots(B, x.device, x.dtype)
-                 if self.workspace is not None else None)
+        slots0 = (self.workspace.init_slots(B, x.device, x.dtype)
+                  if self.workspace is not None else None)
+        slots = slots0
         for i, blk in enumerate(self.blocks):
             x, st, _ = blk(x, cos, sin, mask)
             if st is not None:
                 moe_stats.append(st)
             if self.workspace is not None and (i + 1) % self.workspace_every == 0:
-                x, slots, _ = self.workspace(x, slots)
-        h = self.final_norm(x)
+                x, slots, _ = self.workspace(x, slots, query_slots=slots0)
+        h = self.final_norm(x[:, R0:])
         return {"logits": self.lm_head(h), "hidden": h, "moe_stats": moe_stats,
                 "causal": None, "p_halt": None}
 
-    def loss(self, out: dict, targets: torch.Tensor, **_) -> dict:
-        lg = out["logits"]
-        ce = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), targets[:, 1:].reshape(-1))
-        terms = {"lm": ce}
+    def loss(self, out: dict, targets: torch.Tensor, lm_override=None, **_) -> dict:
+        if lm_override is not None:
+            terms = {"lm": lm_override[0]}
+        else:
+            lg = out["logits"]
+            ce = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), targets[:, 1:].reshape(-1))
+            terms = {"lm": ce}
         zl = [s["z_loss"] for s in out.get("moe_stats", []) if "z_loss" in s]
         if zl:
             terms["router_z"] = torch.stack(zl).mean()
@@ -1215,7 +1435,11 @@ class _IdentityWorkspace(nn.Module):
     def init_slots(self, batch, device, dtype, generator=None, stochastic=False):
         return torch.zeros(batch, self.n_slots, self.d_model, device=device, dtype=dtype)
 
-    def forward(self, tokens, slots=None, key_padding_mask=None):
+    @staticmethod
+    def last(slots):
+        return slots[:, -1] if slots.dim() == 4 else slots
+
+    def forward(self, tokens, slots=None, key_padding_mask=None, query_slots=None):
         B, T, _ = tokens.shape
         if slots is None:
             slots = self.init_slots(B, tokens.device, tokens.dtype)
@@ -1258,8 +1482,8 @@ class LoopedUntied(CarmaModel):
     shared across the R loops. Separates 'recurrence' from 'depth': same
     effective depth, R times the core parameters."""
 
-    def __init__(self, cfg: CarmaConfig):
-        super().__init__(cfg)
+    def __init__(self, cfg: CarmaConfig, allow_noncausal_legacy: bool = False):
+        super().__init__(cfg, allow_noncausal_legacy=allow_noncausal_legacy)
         import copy as _copy
         base = self.core
         stacks = [base] + [_copy.deepcopy(base) for _ in range(cfg.reasoning.r_max - 1)]
@@ -1275,11 +1499,167 @@ class LoopedUntied(CarmaModel):
                     if isinstance(lin, nn.Linear):
                         with torch.no_grad():
                             lin.weight.mul_(self.res_scale)
+                            if getattr(cfg.backbone, "init_out", "scaled") == "zero":
+                                lin.weight.zero_()
         self.core = _UntiedCore(stacks)
 
     def forward(self, *a, **kw):
         self.core.reset()
         return super().forward(*a, **kw)
+
+
+class _NoRope(nn.Module):
+    """--pos-enc nope: the RotaryCache interface with cos = 1, sin = 0, so
+    apply_rope is the identity and attention sees no position information at
+    all beyond the causal mask (NoPE; the brief cites arXiv:2510.14095 for
+    position encoding as a candidate obstacle on graph tasks)."""
+
+    def __init__(self, d_head: int, max_seq_len: int):
+        super().__init__()
+        self.register_buffer("cos", torch.ones(1, 1, max_seq_len, d_head), persistent=False)
+        self.register_buffer("sin", torch.zeros(1, 1, max_seq_len, d_head), persistent=False)
+
+    def get(self, seq_len: int, offset: int = 0):
+        return (self.cos[:, :, offset:offset + seq_len], self.sin[:, :, offset:offset + seq_len])
+
+
+class LoopedClean(nn.Module):
+    """looped_clean arm (positioning §5): the cleanest loop-only control.
+
+        embed -> prelude -> R x [ s <- s + (1/R) * N_post( Core(u) - u ),
+                                  u  = N_pre(s) + loop_embed(r) ] -> coda -> lm_head
+
+    * plain cross-entropy -- no world model, VICReg, verifier, calibration,
+      metacognition, routing, PonderNet or halting terms (the stripped arm kept
+      ten of them);
+    * full backprop through all R passes (no truncated BPTT; the stripped arm
+      backpropagated through the last 2 of 4);
+    * the loop branch is scaled by 1/R, so R passes add at most O(1) to the
+      residual stream whatever R is;
+    * sandwich norm at the loop level: N_pre normalises the state entering the
+      shared core, N_post normalises the branch it returns;
+    * no workspace, no MoE, no causal engine; loop-index embedding kept.
+
+    Init: prelude/coda follow --out-init like every other arm. The CORE's
+    output projections are NOT zero-initialised even under --out-init zero:
+    the branch is RMS-normalised, and RMSNorm of an exactly-zero branch has
+    gradient 1/sqrt(eps) and would jump the branch from 0 to unit RMS after
+    the first update. The 1/R scale and N_post bound the branch instead.
+
+    Diagnostics returned every forward (no grad): `loop_state_rms` (RMS of s
+    after each pass, index 0 = prelude output), `loop_update_rms` (RMS of each
+    pass's scaled branch) and `loop_cos_final` (mean token-wise cosine
+    similarity between different positions of the final loop state -- the
+    representation-collapse signature of a failed loop, Geiping 2502.05171).
+    """
+
+    def __init__(self, bb: BackboneConfig, r_max: int, loop_embed_kind: str = "learned"):
+        super().__init__()
+        from carma.model import SinusoidalLoopEmbedding
+        self.cfg = bb
+        D = bb.d_model
+        self.r_max = r_max
+        self.embed = nn.Embedding(bb.vocab_size, D)
+        self.rope = RotaryCache(bb.d_head, bb.max_seq_len, bb.rope_theta)
+        self.prelude = build_stack(bb, bb.n_prelude_layers, moe_offset=0)
+        self.core = build_stack(bb, bb.n_core_layers, moe_offset=bb.n_prelude_layers)
+        self.coda = build_stack(bb, bb.n_coda_layers, moe_offset=bb.n_prelude_layers + bb.n_core_layers)
+        self.norm_pre = RMSNorm(D, bb.norm_eps)
+        self.norm_post = RMSNorm(D, bb.norm_eps)
+        if loop_embed_kind == "sinusoidal":
+            self.loop_embed = SinusoidalLoopEmbedding(D, scale=bb.init_embed_std)
+        else:
+            self.loop_embed = nn.Embedding(r_max, D)
+        self.loop_extrapolable = loop_embed_kind == "sinusoidal"
+        self.final_norm = RMSNorm(D, bb.norm_eps)
+        self.lm_head = nn.Linear(D, bb.vocab_size, bias=False)
+        if bb.tie_embeddings:
+            self.lm_head.weight = self.embed.weight
+        self._init_parameters(r_max)
+
+    def _init_parameters(self, r: int) -> None:
+        bb = self.cfg
+        n_res = bb.init_n_res or (bb.n_prelude_layers + r * bb.n_core_layers + bb.n_coda_layers)
+        res_scale = (2.0 * n_res) ** -0.5
+        self.init_n_res, self.res_scale = int(n_res), float(res_scale)
+        zero_out = getattr(bb, "init_out", "scaled") == "zero"
+        core_ids = {id(p) for p in self.core.parameters()}
+        residual_out = set()
+        for m in self.modules():
+            for name in ("wo", "w2"):
+                if isinstance(getattr(m, name, None), nn.Linear):
+                    residual_out.add(id(getattr(m, name).weight))
+        for m in self.modules():
+            if isinstance(m, nn.Embedding):
+                nn.init.normal_(m.weight, std=bb.init_embed_std)
+            elif isinstance(m, nn.Linear):
+                std = 0.02 if bb.init_scheme == "flat_0.02" else m.in_features ** -0.5
+                if id(m.weight) in residual_out:
+                    std *= res_scale
+                nn.init.normal_(m.weight, std=std)
+                if zero_out and id(m.weight) in residual_out and id(m.weight) not in core_ids:
+                    nn.init.zeros_(m.weight)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+
+    def _stack(self, stack, x, cos, sin, mask):
+        for blk in stack:
+            x, _, _ = blk(x, cos, sin, mask)
+        return x
+
+    def forward(self, input_ids: torch.Tensor, n_steps: Optional[int] = None, **_) -> dict:
+        B, T = input_ids.shape
+        R = int(n_steps or self.r_max)
+        if not self.loop_extrapolable:
+            R = min(R, self.r_max)
+        x = self.embed(input_ids)
+        cos, sin = self.rope.get(T)
+        mask = causal_mask(T, x.device, x.dtype)
+        s = self._stack(self.prelude, x, cos, sin, mask)
+        state_rms = [float(s.detach().float().pow(2).mean().sqrt())]
+        upd_rms = []
+        for r in range(R):
+            u = self.norm_pre(s) + self.loop_embed(torch.full((1,), r, device=s.device, dtype=torch.long))
+            c = self._stack(self.core, u, cos, sin, mask)
+            upd = self.norm_post(c - u) / R
+            s = s + upd
+            upd_rms.append(float(upd.detach().float().pow(2).mean().sqrt()))
+            state_rms.append(float(s.detach().float().pow(2).mean().sqrt()))
+        with torch.no_grad():
+            sn = F.normalize(s.detach().float(), dim=-1)
+            G = sn @ sn.transpose(1, 2)
+            off = (G.sum((1, 2)) - G.diagonal(dim1=1, dim2=2).sum(-1)) / max(1, T * (T - 1))
+            cos_final = float(off.mean())
+        h = self.final_norm(self._stack(self.coda, s, cos, sin, mask))
+        return {"logits": self.lm_head(h), "hidden": h, "moe_stats": [], "causal": None,
+                "p_halt": None, "n_steps_executed": R, "loop_state_rms": state_rms,
+                "loop_update_rms": upd_rms, "loop_cos_final": cos_final}
+
+    def loss(self, out: dict, targets: torch.Tensor, lm_override=None, **_) -> dict:
+        if lm_override is not None:
+            lm = lm_override[0]
+        else:
+            lg = out["logits"]
+            lm = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), targets[:, 1:].reshape(-1))
+        return {"lm": lm, "total": lm}
+
+
+def fwd_kwargs(arm: str, world, ids: torch.Tensor, cfg, args, interv=None,
+               n_loops: Optional[int] = None) -> dict:
+    """The ONE place that decides what an arm's forward receives beyond the
+    token ids. Everything here is parsed from `ids`; on the toy task CARMA's
+    engine inputs are only delivered from world.causal_from (the DO value
+    token) onward, the first position at which they are fully in the prefix."""
+    kw = {}
+    if arm in LOOPED_ARMS:
+        kw["n_steps"] = n_loops or args.r
+    if arm in CARMA_ARMS and isinstance(world, SCMWorld):
+        kw["a_given"] = world.graph_tokens(ids, n_out=cfg.causal.n_vars)
+        kw["causal_from"] = world.causal_from
+        if interv is not None:
+            node_t, value_t = world.intervention_tokens(ids)
+            kw["do_mask"], kw["do_values"] = interv(node_t, value_t, cfg.causal.d_var)
+    return kw
 
 
 def strip_loop(model: CarmaModel) -> CarmaModel:
@@ -1378,9 +1758,24 @@ def _dense_flops(bb: BackboneConfig, n_layers: int, T: int) -> float:
 # ===========================================================================
 # configuration per task / arm
 # ===========================================================================
+def is_legacy(args) -> bool:
+    """True for argument sets saved by a pre-v8 harness (no harness_version).
+    Legacy configs rebuild the NON-causal workspace and pooled halting so the
+    audit can load their weights; nothing else may build them."""
+    return getattr(args, "harness_version", "v7") != HARNESS_VERSION
+
+
 def build_config(args, world, max_seq_len: Optional[int] = None) -> CarmaConfig:
     cfg = PRESETS[args.preset]()
     bb = cfg.backbone
+    legacy = is_legacy(args)
+    bb.init_out = getattr(args, "out_init", "scaled")
+    bb.moe_exact_compute = getattr(args, "moe_compute", "sparse") == "exact"
+    cfg.workspace.causal = not legacy
+    cfg.reasoning.halt_per_position = not legacy
+    if getattr(args, "n_slots", None):
+        cfg.workspace.n_slots = int(args.n_slots)
+    cfg.workspace.causal_mlp = getattr(args, "ws_mlp", "slot")
     bb.attn_impl = args.attn
     bb.d_model = args.d_model or bb.d_model
     if args.n_core:
@@ -1433,6 +1828,9 @@ def residual_n_res(arm: str, cfg: CarmaConfig, args, dense_layers: Optional[int]
     """
     mode = args.residual_init
     if mode == "param_depth":
+        if arm == "looped_clean":                 # LoopedClean has no built-in default
+            bb = cfg.backbone
+            return bb.n_prelude_layers + bb.n_core_layers + bb.n_coda_layers
         return None
     eff = effective_depth(cfg, args.r)
     if mode == "match":
@@ -1448,25 +1846,49 @@ def residual_n_res(arm: str, cfg: CarmaConfig, args, dense_layers: Optional[int]
     return eff
 
 
-def build_model(arm: str, cfg: CarmaConfig, args, device) -> Tuple[nn.Module, dict]:
+def build_model(arm: str, cfg: CarmaConfig, args, device,
+                legacy: Optional[bool] = None) -> Tuple[nn.Module, dict]:
     """One place that knows what every arm IS. Returns (model, meta); meta is
-    stamped into the CSV so the arm's definition travels with its numbers."""
+    stamped into the CSV so the arm's definition travels with its numbers.
+
+    `legacy` (default: inferred from args) rebuilds a pre-v8 architecture --
+    non-causal workspace, pooled halting -- for the checkpoint audit only."""
     import copy
-    meta = {"arm": arm}
+    legacy = is_legacy(args) if legacy is None else legacy
+    meta = {"arm": arm, "harness": "legacy" if legacy else HARNESS_VERSION}
     if arm in DENSE_MATCH:
-        L, rep = size_dense_to_match(cfg, DENSE_MATCH[arm], cfg.backbone.max_seq_len, args.r)
-        if getattr(args, "dense_layers", 0):
-            L = args.dense_layers
-            rep = {**rep, "dense_layers": L, "match_target": f"manual:{L}"}
-        ws_cfg = cfg.workspace if arm == "dense_workspace" else None
+        L_auto, rep = size_dense_to_match(cfg, DENSE_MATCH[arm], cfg.backbone.max_seq_len, args.r)
+        # --dense-layers pins the depth (0 = auto); getattr so pre-v8 args load
+        L = int(getattr(args, "dense_layers", 0) or 0) or L_auto
+        rep["dense_layers"], rep["dense_layers_auto"] = L, L_auto
+        ws_cfg = None
+        if arm in BOTTLENECK_ARMS:
+            ws_cfg = copy.deepcopy(cfg.workspace)
+            ws_cfg.write_mode = BOTTLENECK_ARMS[arm] if not legacy else "competition"
+        n_reg = 0
+        if arm == "dense_registers":
+            n_reg = int(getattr(args, "n_registers", None) or cfg.workspace.n_slots)
         bb_d = BackboneConfig(**{**asdict(cfg.backbone), "d_head": None,
                                  "init_n_res": residual_n_res(arm, cfg, args, L)})
         model = DenseBaseline(bb_d, L, workspace_cfg=ws_cfg,
-                              workspace_every=cfg.backbone.n_core_layers)
+                              workspace_every=cfg.backbone.n_core_layers, n_registers=n_reg,
+                              allow_noncausal_legacy=legacy)
         model.cfg_loss = cfg.loss
         meta.update(rep)
-        if arm == "dense_workspace":
+        if ws_cfg is not None:
             meta["workspace_every"] = cfg.backbone.n_core_layers
+            meta["n_slots"] = ws_cfg.n_slots
+            meta["write_mode"] = ws_cfg.write_mode
+            meta["workspace_causal"] = bool(ws_cfg.causal)
+        if n_reg:
+            meta["n_registers"] = n_reg
+    elif arm == "looped_clean":
+        bb_c = BackboneConfig(**{**asdict(cfg.backbone), "d_head": None, "use_moe": False,
+                                 "init_n_res": residual_n_res(arm, cfg, args)})
+        model = LoopedClean(bb_c, args.r, args.loop_embed)
+        meta.update({"weight_tied": True, "workspace": False, "moe": False, "pondernet": False,
+                     "aux_losses": False, "bptt": "full", "loop_branch_scale": "1/R",
+                     "sandwich_norm": True})
     else:
         c = copy.deepcopy(cfg)
         c.causal.enabled = (arm == "grounded")
@@ -1480,19 +1902,27 @@ def build_model(arm: str, cfg: CarmaConfig, args, device) -> Tuple[nn.Module, di
             target = count_parameters(copy.deepcopy(cfg))["TOTAL_unique"]   # the engine arm
             c, pad = match_params_by_ffn(c, target)
             meta["match_params"] = pad
-        model = LoopedUntied(c) if arm == "looped_untied" else CarmaModel(c)
+        model = (LoopedUntied(c, allow_noncausal_legacy=legacy) if arm == "looped_untied"
+                 else CarmaModel(c, allow_noncausal_legacy=legacy))
         if arm == "looped_stripped":
             model = strip_loop(model)
+        else:
+            meta["n_slots"] = c.workspace.n_slots
+            meta["workspace_causal"] = bool(c.workspace.causal)
         meta["causal_enabled"] = c.causal.enabled
         meta["weight_tied"] = arm != "looped_untied"
         meta["workspace"] = arm != "looped_stripped"
         meta["moe"] = c.backbone.use_moe
         meta["pondernet"] = arm != "looped_stripped" and args.pondernet
+    if getattr(args, "pos_enc", "rope") == "nope":
+        model.rope = _NoRope(model.rope.d_head, model.rope.cos.shape[2])
+    meta["pos_enc"] = getattr(args, "pos_enc", "rope")
+    meta["out_init"] = getattr(args, "out_init", "scaled")
     model = model.to(device)
     meta["residual_init"] = args.residual_init
     meta["init_n_res"] = getattr(model, "init_n_res", "")
     meta["res_scale"] = getattr(model, "res_scale", "")
-    meta["loop_embed"] = args.loop_embed if arm not in DENSE_MATCH else ""
+    meta["loop_embed"] = args.loop_embed if arm in LOOPED_ARMS else ""
     meta["params"] = sum(p.numel() for p in {id(p): p for p in model.parameters()}.values())
     meta["trainable"] = sum(p.numel() for p in model.parameters() if p.requires_grad)
     return model, meta
@@ -1531,6 +1961,10 @@ CSV_FIELDS = [
     "train_rebalance", "train_mix", "residual_init", "init_n_res", "res_scale", "loop_embed",
     "eval_acc_N12", "eval_acc_N16", "eval_acc_N20", "eval_acc_N24", "eval_acc_N32",
     "tokens_per_s", "peak_mem_mb",
+    # v8
+    "examples_seen", "lr_peak", "train_strata", "toy_supervision", "out_init", "pos_enc",
+    "n_slots", "workspace_causal", "monitor_acc", "loop_state_rms", "loop_update_rms",
+    "loop_cos_final", "harness",
 ]
 
 
@@ -1617,15 +2051,230 @@ def cosine_lr(step: int, warmup: int, total: int, peak: float, floor_frac: float
     return peak * (floor_frac + (1 - floor_frac) * 0.5 * (1 + math.cos(math.pi * t)))
 
 
+# ---------------------------------------------------------------------------
+# v8: leak-proof toy supervision
+# ---------------------------------------------------------------------------
+def toy_supervision(world: SCMWorld, batch: dict, mode: str, device):
+    """Model input and supervised (position, target) pairs for one toy batch.
+
+    The input is truncated at the ANS cue (world.model_input): the answer
+    token is never in it. Logit at position p predicts token p+1.
+
+      answer  non-CoT: the ANS cue only -> the answer value. Every arm, the
+              same single target: no LM loss over the prefix, so no arm can
+              profit from pooling within the prefix either.
+              CoT: the chain tokens (VAR/VAL pairs and the ANS marker that
+              ends the chain) plus the answer at the cue.
+      lm      diagnostic: next-token CE over EVERY prefix position plus the
+              answer (the <= v7 objective, now without the answer in the input).
+    Returns (input, pos (B,n), target (B,n), mask (B,n) bool)."""
+    ids = batch["input_ids"].to(device)
+    cue = batch["ans_cue"].to(device)
+    x = world.model_input(ids, cue)
+    B, L = x.shape
+    ar = torch.arange(L, device=device)
+    if mode == "answer" and not world.cot:
+        pos = cue[:, None]
+    elif mode == "answer":
+        pos = torch.arange(world.off_chain, L, device=device)[None].expand(B, -1)
+    else:
+        pos = ar[None].expand(B, -1)
+    msk = pos <= cue[:, None]
+    tgt = torch.gather(ids, 1, (pos + 1).clamp(max=ids.shape[1] - 1))
+    return x, pos.contiguous(), tgt, msk
+
+
+def supervised_ce(out: dict, pos: torch.Tensor, tgt: torch.Tensor, msk: torch.Tensor):
+    """Masked CE at the supervised positions -> (scalar, per-example). With
+    PonderNet step logits (gathered at `pos`), each position's per-depth loss
+    is weighted by THAT position's halting distribution."""
+    m = msk.float()
+    if "step_logits" in out and out.get("p_halt") is not None and out["p_halt"].dim() == 3:
+        per = torch.stack([F.cross_entropy(lg.reshape(-1, lg.shape[-1]), tgt.reshape(-1),
+                                           reduction="none").view(tgt.shape)
+                           for lg in out["step_logits"]], dim=-1)             # (B, n, R)
+        Rx = per.shape[-1]
+        pp = torch.gather(out["p_halt"], 1, pos[..., None].expand(-1, -1, Rx))
+        ce = (pp * per).sum(-1)
+    else:
+        lg = out["logits"]
+        g = torch.gather(lg, 1, pos[..., None].expand(-1, -1, lg.shape[-1]))
+        ce = F.cross_entropy(g.reshape(-1, g.shape[-1]), tgt.reshape(-1), reduction="none").view(tgt.shape)
+    per_ex = (ce * m).sum(1) / m.sum(1).clamp(min=1.0)
+    return (ce * m).sum() / m.sum().clamp(min=1.0), per_ex
+
+
+# ---------------------------------------------------------------------------
+# v8: runtime causality guard (every arm, every task, before any training)
+# ---------------------------------------------------------------------------
+@torch.no_grad()
+def causality_probe(model: nn.Module, arm: str, world, task: str, cfg, args,
+                    interv=None, n: int = 2, seed: int = 0, on: str = "cpu",
+                    positions: Optional[List[int]] = None, randomize: bool = True) -> dict:
+    """Perturb every token after position p and measure max |delta logit| at
+    positions <= p (and, for per-position halting, max |delta p_halt|), in
+    fp32 with the model in eval mode. A causal model gives EXACTLY 0.0.
+
+    The toy probe feeds the FULL sequence including the answer (and the gold
+    chain for CoT) -- the harshest input -- and the parsed side inputs of the
+    perturbed sequence, exactly as the arm would receive them.
+
+    randomize=True (the pre-training guard and the test suite): the probe runs
+    on a COPY whose every parameter is perturbed by Gaussian noise. Under
+    --out-init zero every residual branch -- including the workspace broadcast
+    -- outputs exactly 0 at init, so a leak through it would be invisible to
+    an init-time probe. Causality is a property of the architecture, not of
+    the weights, so a random-weight probe is valid and strictly harsher.
+    The audit of trained checkpoints passes randomize=False."""
+    import copy as _copy
+    dev = torch.device(on)
+    m = _copy.deepcopy(model._orig_mod if hasattr(model, "_orig_mod") else model).to(dev).float().eval()
+    iv = _copy.deepcopy(interv).to(dev).float().eval() if interv is not None else None
+    # sparse MoE's expert GEMMs take a routing-dependent row set, so float
+    # rounding (not information) can depend on other tokens; the structural
+    # probe runs the bitwise-exact expert computation (see BackboneConfig)
+    moe = [mm for mm in m.modules() if hasattr(mm, "exact_compute")]
+    moe_trains_exact = bool(moe) and all(mm.exact_compute for mm in moe)
+    for mm in moe:
+        mm.exact_compute = True
+    if randomize:
+        g = torch.Generator(device="cpu").manual_seed(seed + 7)
+        for mod in ([m] + ([iv] if iv is not None else [])):
+            for p in mod.parameters():
+                sc = float(p.detach().float().std()) if p.numel() > 1 else 0.0
+                noise = torch.randn(p.shape, generator=g, dtype=torch.float32) * max(sc, 0.02)
+                p.data.add_(noise.to(dev, p.dtype))
+    rng = np.random.default_rng(seed)
+    V = cfg.backbone.vocab_size
+    if task == "toy" or task in PROCEDURAL:
+        ids = world.sample(rng, n)["input_ids"].to(dev)
+    else:
+        ids = torch.from_numpy(rng.integers(0, V, size=(n, min(args.block, 64)))).to(dev)
+    T = ids.shape[1]
+    worst_l, worst_h = 0.0, 0.0
+    ctx = (torch.autocast(device_type=dev.type, enabled=False) if dev.type == "cuda"
+           else contextlib.nullcontext())
+    tf32 = (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32)
+    torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
+    try:
+        with ctx:
+            for p in (positions if positions is not None else sorted({0, T // 4, T // 2, (3 * T) // 4, T - 2})):
+                alt = ids.clone()
+                alt[:, p + 1:] = torch.from_numpy(rng.integers(0, V, size=(n, T - p - 1))).to(dev)
+                o0 = m(ids, **fwd_kwargs(arm, world, ids, cfg, args, iv))
+                o1 = m(alt, **fwd_kwargs(arm, world, alt, cfg, args, iv))
+                worst_l = max(worst_l, float((o0["logits"][:, :p + 1] - o1["logits"][:, :p + 1]).abs().max()))
+                ph0, ph1 = o0.get("p_halt"), o1.get("p_halt")
+                if ph0 is not None and ph0.dim() == 3:
+                    worst_h = max(worst_h, float((ph0[:, :p + 1] - ph1[:, :p + 1]).abs().max()))
+        # the same probe through the SPARSE expert path actually used in training
+        worst_sparse = 0.0
+        if moe and not moe_trains_exact:
+            for mm in moe:
+                mm.exact_compute = False
+            with ctx:
+                for p in sorted({0, T // 2, T - 2}):
+                    alt = ids.clone()
+                    alt[:, p + 1:] = torch.from_numpy(rng.integers(0, V, size=(n, T - p - 1))).to(dev)
+                    o0 = m(ids, **fwd_kwargs(arm, world, ids, cfg, args, iv))
+                    o1 = m(alt, **fwd_kwargs(arm, world, alt, cfg, args, iv))
+                    worst_sparse = max(worst_sparse, float((o0["logits"][:, :p + 1]
+                                                            - o1["logits"][:, :p + 1]).abs().max()))
+    finally:
+        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = tf32
+    del m
+    return {"max_dlogit": worst_l, "max_dhalt": worst_h, "causal": worst_l == 0.0 and worst_h == 0.0,
+            "seq_len": T, "has_moe": bool(moe), "max_dlogit_sparse_moe": worst_sparse}
+
+
+# ---------------------------------------------------------------------------
+# v8: fixed procedural eval / monitor sets
+# ---------------------------------------------------------------------------
+class ProceduralEvalSet:
+    """A FIXED set for a procedural task with >= n_per examples per stratum
+    (or only the strata in `only`), drawn under its own seed. Scored teacher-
+    forced on the answer positions: token accuracy and exact match (every
+    answer token right), which for a causal model is the free-running result
+    of a model that is never wrong before the token it is scored on."""
+
+    def __init__(self, task, n_per: int, seed: int, batch: int = 256, max_draws: int = 200,
+                 only: Optional[List[str]] = None):
+        self.task = task
+        self.names = list(task.stratum_names())
+        target = np.array([n_per if (only is None or nm in only) else 0 for nm in self.names])
+        rng = np.random.default_rng(seed)
+        keep = {k: [] for k in ("input_ids", "answer_mask", "stratum")}
+        counts = np.zeros(len(self.names), dtype=np.int64)
+        for _ in range(max_draws):
+            b = task.sample(rng, batch)
+            st = b["stratum"].numpy()
+            sel = (counts < target)[st]
+            if sel.any():
+                for k in keep:
+                    keep[k].append(b[k][torch.from_numpy(sel)])
+                counts += np.bincount(st[sel], minlength=len(self.names))
+            if (counts >= target).all():
+                break
+        if not keep["stratum"]:
+            raise RuntimeError(f"ProceduralEvalSet: the task produced no examples of {only or self.names}")
+        self.data = {k: torch.cat(v, 0) for k, v in keep.items()}
+        self.n = int(self.data["stratum"].shape[0])
+        self.counts = {nm: int((self.data["stratum"] == i).sum()) for i, nm in enumerate(self.names)}
+
+    @torch.no_grad()
+    def score(self, model, arm, cfg, args, device, n_loops=None, batch: int = 256):
+        exact, tok_hit, tok_n = [], [], []
+        for i in range(0, self.n, batch):
+            ids = self.data["input_ids"][i:i + batch].to(device)
+            msk = self.data["answer_mask"][i:i + batch].to(device)[:, 1:]
+            out = model(ids, **fwd_kwargs(arm, self.task, ids, cfg, args, None, n_loops))
+            hit = (out["logits"][:, :-1].argmax(-1) == ids[:, 1:]) & msk
+            exact.append((hit.sum(1) == msk.sum(1)).cpu())
+            tok_hit.append(hit.sum(1).cpu()); tok_n.append(msk.sum(1).cpu())
+        return torch.cat(exact), torch.cat(tok_hit), torch.cat(tok_n)
+
+
+def _flat(hist: List[float], patience: int, delta: float) -> bool:
+    """Flat = the best of the last `patience` monitor values improves on the
+    value before them by less than `delta` (absolute)."""
+    if patience <= 0 or len(hist) < patience + 1:
+        return False
+    return max(hist[-patience:]) - hist[-patience - 1] < delta
+
+
+def run_tag(task: str, arm: str, seed: int, args) -> str:
+    """Checkpoint/log tag. Sweep and diagnostic settings are part of the tag so
+    two variants can never share (and silently resume) a checkpoint."""
+    tag = f"{task}_{arm}_seed{seed}"
+    if getattr(args, "_lr_in_tag", False):
+        tag += f"_lr{args.lr:g}"
+    if getattr(args, "n_slots", None):
+        tag += f"_S{args.n_slots}"
+    if getattr(args, "n_registers", None) and arm == "dense_registers":
+        tag += f"_reg{args.n_registers}"
+    if getattr(args, "pos_enc", "rope") != "rope":
+        tag += f"_{args.pos_enc}"
+    if task == "toy" and getattr(args, "toy_supervision", "answer") != "answer":
+        tag += f"_sup-{args.toy_supervision}"
+    if task == "toy" and getattr(args, "train_strata", ""):
+        tag += "_only-" + args.train_strata.replace(",", "+")
+    if getattr(args, "dense_layers", 0) and arm in DENSE_MATCH:
+        tag += f"_L{args.dense_layers}"
+    if getattr(args, "ws_mlp", "slot") != "slot":
+        tag += f"_wsmlp-{args.ws_mlp}"
+    return tag
+
+
 def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     task = args.task
-    eval_worlds, eval_sets = {}, {}
+    eval_worlds, eval_sets, proc_eval, monitor = {}, {}, None, None
     if task == "toy":
         # one vocabulary sized for the LARGEST world, shared by train and eval
         eval_sizes = sorted({args.toy_vars, *args.eval_vars})
         vocab_vars = max(eval_sizes)
         fmt = dict(edge_order=args.edge_order, hide_order=args.hide_order,
-                   cot=(arm == "dense_cot"), vocab_vars=vocab_vars)
+                   cot=(arm == "dense_cot"), vocab_vars=vocab_vars,
+                   cot_layout=getattr(args, "cot_layout", "compact"))
         world = SCMWorld(args.toy_vars, args.toy_values, args.toy_max_edges, **fmt)
         for n in eval_sizes:
             # edge budget scales with the world so density stays comparable
@@ -1641,19 +2290,69 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
 
     seed_everything(seed, args.deterministic)
     model, meta = build_model(arm, cfg, args, device)
-    is_carma = arm not in DENSE_MATCH
+    is_carma = arm in CARMA_ARMS
     use_pondernet = is_carma and args.pondernet and arm != "looped_stripped"
-
-    if task == "toy" and args.eval_per_stratum > 0:
-        for n, w in eval_worlds.items():
-            eval_sets[n] = StratifiedEvalSet(w, n_per=args.eval_per_stratum, seed=args.eval_seed)
-        print("  [eval] fixed sets: " + "; ".join(
-            f"N={n}: {es.n} ex, strata {es.counts}" for n, es in eval_sets.items()), flush=True)
+    train_strata = [SCMWorld.stratum_names().index(s) for s in args.train_strata.split(",") if s] \
+        if (task == "toy" and args.train_strata) else []
 
     interv = None
     if arm == "grounded" and task == "toy":
         interv = InterventionEncoder(cfg.causal.n_vars, args.toy_values,
                                      cfg.causal.d_var).to(device)
+
+    # ---- the causality guard: a hard error, never a warning ---------------
+    probe = causality_probe(model, arm, world, task, cfg, args, interv, on=args.causality_guard)
+    meta["causal_probe_dlogit"] = probe["max_dlogit"]
+    meta["causal_probe_dlogit_sparse_moe"] = probe["max_dlogit_sparse_moe"] if probe["has_moe"] else ""
+    print(f"  [causal] {arm}: max |d logit| at positions <= p after perturbing tokens > p = "
+          f"{probe['max_dlogit']:.3e}" + (f", |d p_halt| {probe['max_dhalt']:.3e}" if probe["max_dhalt"] else "")
+          + ("  OK" if probe["causal"] else "  NON-CAUSAL")
+          + (f"  | sparse-MoE kernel rounding {probe['max_dlogit_sparse_moe']:.1e} (bound {args.moe_rounding_bound:g})"
+             if probe["has_moe"] and args.moe_compute == "sparse" else ""), flush=True)
+    if probe["causal"] and probe["has_moe"] and args.moe_compute == "sparse" \
+            and probe["max_dlogit_sparse_moe"] > args.moe_rounding_bound:
+        raise SystemExit(f"[causal] {arm}: sparse-MoE path moves earlier logits by "
+                         f"{probe['max_dlogit_sparse_moe']:.3e} > {args.moe_rounding_bound:g}; that is not "
+                         f"kernel rounding. Refusing to train (try --moe-compute exact to localise it).")
+    if not probe["causal"]:
+        raise SystemExit(f"[causal] {arm} on --task {task} is NOT causal (max |d logit| "
+                         f"{probe['max_dlogit']:.3e}, |d p_halt| {probe['max_dhalt']:.3e}): positions "
+                         f"read later tokens. Refusing to train. "
+                         + ("Procedural tasks score multi-token answers teacher-forced and cannot run "
+                            "with a non-causal component." if task in PROCEDURAL else ""))
+
+    if task == "toy" and args.eval_per_stratum > 0:
+        for n, w in eval_worlds.items():
+            eval_sets[n] = StratifiedEvalSet(w, n_per=args.eval_per_stratum, seed=args.eval_seed,
+                                             max_draws=args.eval_max_draws)
+        print("  [eval] fixed sets: " + "; ".join(
+            f"N={n}: {es.n} ex, strata {es.counts} ({es.draws:,} draws)" for n, es in eval_sets.items()), flush=True)
+    elif task in PROCEDURAL and args.eval_per_stratum > 0:
+        proc_eval = ProceduralEvalSet(world, args.eval_per_stratum, args.eval_seed)
+        print(f"  [eval] fixed {task} set: {proc_eval.n} ex, strata {proc_eval.counts}", flush=True)
+
+    # ---- convergence monitor: a SEPARATE fixed set (never the reported one) -
+    hardest = None
+    if args.converge_patience > 0 and task in ("toy", *PROCEDURAL):
+        names = SCMWorld.stratum_names() if task == "toy" else list(world.stratum_names())
+        trained = [names[i] for i in train_strata] if train_strata else names
+        # the hardest stratum the task actually PRODUCES (a 5x5 maze has no
+        # 11+-move paths; a 6-variable world rarely has hop3plus)
+        if task == "toy":
+            seen = SCMWorld.strata(world.sample(np.random.default_rng(args.eval_seed), 4096)["hop"])
+        else:
+            seen = world.sample(np.random.default_rng(args.eval_seed), 2048)["stratum"]
+        present = set(int(v) for v in torch.unique(seen))
+        trained = [nm for nm in trained if names.index(nm) in present] or trained
+        hardest = trained[-1]
+        if task == "toy":
+            monitor = StratifiedEvalSet(world, n_per=args.converge_n, seed=args.eval_seed + 1_000_003,
+                                        max_draws=args.eval_max_draws, only=[hardest])
+        else:
+            monitor = ProceduralEvalSet(world, args.converge_n, args.eval_seed + 1_000_003, only=[hardest])
+        print(f"  [converge] stop when train exact-match on '{hardest}' ({monitor.n} fixed ex, own seed) "
+              f"gains < {args.converge_delta} over {args.converge_patience} evals; cap {args.steps or 'token budget'} steps",
+              flush=True)
 
     params = list(model.parameters()) + (list(interv.parameters()) if interv else [])
     decay = [p for p in params if p.dim() >= 2]
@@ -1672,11 +2371,13 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     if task == "text":
         corpus = TokenCorpus(args.data, block, args.batch, cfg.backbone.vocab_size)
 
-    tag = f"{task}_{arm}_seed{seed}"
+    tag = run_tag(task, arm, seed, args)
     ckpt = Checkpointer(pathlib.Path(args.ckpt_dir), tag, args.ckpt_minutes)
     start_step, tokens_seen, wall_offset = 0, 0, 0.0
     resumed = False
     sim_rng = np.random.default_rng(seed)
+    mon_hist: List[float] = []
+    steps_to_target: Dict[str, int] = {}
 
     if args.resume == "auto":
         state = ckpt.load_latest(device)
@@ -1685,8 +2386,14 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             # resume point; say which flag changed instead of failing in
             # load_state_dict with a key mismatch
             saved = state.get("args", {})
+            if saved.get("harness_version") != HARNESS_VERSION:
+                raise SystemExit(f"[resume] {tag}: {ckpt.path()} was written by a pre-v8 harness "
+                                 f"(non-causal workspace, prefix-LM toy loss). Audit it with --audit; "
+                                 f"train v8 runs in a fresh --ckpt-dir.")
             for k in ("r", "loop_embed", "residual_init", "preset", "d_model", "n_core", "match_params",
-                      "edge_order", "hide_order", "toy_vars", "train_rebalance"):
+                      "edge_order", "hide_order", "toy_vars", "train_rebalance", "out_init", "pos_enc",
+                      "toy_supervision", "n_slots", "n_registers", "dense_layers", "train_strata",
+                      "lr", "cot_layout", "ws_mlp", "moe_compute"):
                 if k in saved and saved[k] != getattr(args, k, saved[k]):
                     raise SystemExit(f"[resume] {tag}: checkpoint {ckpt.path()} was written with "
                                      f"--{k.replace('_', '-')}={saved[k]!r}, this run has {getattr(args, k)!r}. "
@@ -1703,11 +2410,14 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
                 corpus.cursor = state.get("cursor", 0)
             if state.get("sim_rng") is not None:
                 sim_rng.bit_generator.state = state["sim_rng"]
+            mon_hist = list(state.get("monitor_hist", []))
+            steps_to_target = dict(state.get("steps_to_target", {}))
             resumed = True
             print(f"[resume] {tag} from step {start_step} ({tokens_seen:,} tokens)", flush=True)
 
     logger = CsvLogger(pathlib.Path(args.log_dir) / f"{tag}.csv", resumed)
-    eval_logger = EvalLogger(pathlib.Path(args.log_dir) / f"eval_{tag}.csv") if eval_sets else None
+    eval_logger = (EvalLogger(pathlib.Path(args.log_dir) / f"eval_{tag}.csv")
+                   if (eval_sets or proc_eval is not None) else None)
 
     if args.compile and device.type == "cuda":
         model = torch.compile(model, dynamic=False)
@@ -1717,20 +2427,22 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
 
     # per-arm budget, measured on one real example so every arm uses the same instrument
     if task == "toy":
-        probe = world.sample(np.random.default_rng(0), 1)["input_ids"].to(device)
-        pf = {"n_steps": args.r} if is_carma else {}
-        if is_carma:
-            pf["a_given"] = world.graph_tokens(probe, n_out=cfg.causal.n_vars)
-        meta["flops_per_example"] = measure_flops_per_example(model, probe, **pf)
-        meta["tokens_per_example"] = int(world.seq_len)
-        meta["chain_tokens_per_example"] = int(world.chain_len)
+        pb = world.sample(np.random.default_rng(0), 64)
+        cue_max = torch.full_like(pb["ans_cue"][:1], world.ans_cue_pos)
+        probe_x = world.model_input(pb["input_ids"][:1].to(device), cue_max.to(device))   # longest input
+        meta["flops_per_example"] = measure_flops_per_example(
+            model, probe_x, **fwd_kwargs(arm, world, probe_x, cfg, args, interv))
+        meta["tokens_per_example"] = round(float((pb["ans_cue"] + 1).float().mean()), 2)
+        meta["chain_tokens_per_example"] = (round(float((2 * pb["chain_len"] + 1).float().mean()), 2)
+                                            if world.cot else 0)
     print(f"[run] {tag} | params {meta['params']:,}"
           + f" | residual init {args.residual_init}: n_res {meta['init_n_res']} scale {meta['res_scale']:.3f}"
+          + f" | out-init {args.out_init} | pos-enc {args.pos_enc} | lr {args.lr:g}"
           + (f" | loop-embed {meta['loop_embed']}" if meta.get("loop_embed") else "")
           + (f" | {meta['flops_per_example']/1e9:.3f} GFLOP/ex | {meta['tokens_per_example']} tok/ex"
-             + (f" (+{meta['chain_tokens_per_example']} chain)" if meta.get("chain_tokens_per_example") else "")
+             + (f" (chain {meta['chain_tokens_per_example']})" if meta.get("chain_tokens_per_example") else "")
              if "flops_per_example" in meta else "")
-          + f" | steps {start_step}->{total_steps} | {tokens_per_step:,} tok/step", flush=True)
+          + f" | steps {start_step}->{total_steps} | batch {args.batch}", flush=True)
     arm_def = {k: v for k, v in meta.items() if k not in ("params", "trainable", "flops_per_example")}
     print(f"       arm definition: {arm_def}", flush=True)
 
@@ -1739,38 +2451,59 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     last_t, last_tok = t0, tokens_seen
     exit_reason = "completed"
     step = start_step - 1               # defined even if the loop never runs
+    final_rows: List[dict] = []
 
     if start_step >= total_steps:
         print(f"  [done] already at step {start_step}/{total_steps}; nothing to do", flush=True)
         logger.close()
-        return {"arm": arm, "seed": seed, "task": task, "steps_done": start_step,
-                "tokens_seen": tokens_seen, "exit": "already_complete", **meta}
+        return {"arm": arm, "seed": seed, "task": task, "lr": args.lr, "steps_done": start_step,
+                "tokens_seen": tokens_seen, "examples_seen": start_step * args.batch,
+                "exit": "already_complete", **meta}
 
     prefetcher = None
-    if task == "toy" and args.train_rebalance and args.sampler_workers > 0:
+    if task == "toy" and args.train_rebalance and args.sampler_workers > 0 and not train_strata:
         prefetcher = RebalancedPrefetcher(world, seed, args.batch, start_step,
                                           args.sampler_workers, args.sampler_depth)
         print(f"  [sampler] {args.sampler_workers} workers x {args.sampler_depth} batches queued ahead, "
               f"stream resumes at batch {start_step}", flush=True)
 
+    def do_eval(step_now: int) -> List[dict]:
+        rows = []
+        if eval_sets:
+            rows = run_stratified_eval(model, eval_sets, args.toy_vars, arm, cfg, args,
+                                       interv, device, step_now, seed, meta)
+        elif proc_eval is not None:
+            rows = run_procedural_eval(model, proc_eval, arm, cfg, args, device, step_now, seed, meta)
+        if eval_logger is not None and rows:
+            eval_logger.log(rows)
+        # steps-to-target per in-distribution stratum (first eval at >= --target-acc)
+        for er in rows:
+            if (er.get("eval_vars", args.toy_vars if task == "toy" else "") in (args.toy_vars, "")
+                    and er["metric"] in ("answer", "task_exact") and er["n_loops"] in ("", args.r)
+                    and er["stratum"] != "all" and er["acc"] >= args.target_acc
+                    and er["stratum"] not in steps_to_target):
+                steps_to_target[er["stratum"]] = step_now
+        return rows
+
+    stop_now = False
     for step in range(start_step, total_steps):
         lr = cosine_lr(step, args.warmup, total_steps, args.lr)
         for g in opt.param_groups:
             g["lr"] = lr
 
         # ---- batch ----------------------------------------------------
-        extra, strat, batch = {}, None, None
+        extra, strat, batch, sup = {}, None, None, None
         if task == "toy":
-            if args.train_rebalance and prefetcher is not None:
+            if train_strata:
+                batch = world.sample_strata(sim_rng, args.batch, train_strata)
+            elif args.train_rebalance and prefetcher is not None:
                 batch, world.last_mix = prefetcher.get()
             elif args.train_rebalance:
                 batch, world.last_mix = rebalanced_batch(world, seed, step, args.batch)
             else:
                 batch = world.sample(sim_rng, args.batch)
-            ids = batch["input_ids"].to(device)
-            targets = ids
             strat = SCMWorld.strata(batch["hop"]).to(device)
-            if args.train_rebalance and step == start_step:
+            if args.train_rebalance and not train_strata and step == start_step:
                 mix = world.last_mix
                 print("      [rebalance] first batch mix " +
                       " ".join(f"{k}={mix[k]:.2f}" for k in SCMWorld.REBALANCE_BUCKETS) +
@@ -1781,50 +2514,53 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
                           f"supply 25% of that stratum; the shortfall is native-mix samples", flush=True)
             if step == start_step:
                 world.assert_parity(batch)      # tokens carry the whole graph
+            ids, sup_pos, sup_tgt, sup_msk = toy_supervision(world, batch, args.toy_supervision, device)
+            if step == start_step:
+                world.assert_answer_absent(ids, batch["ans_cue"])
+            targets = ids
             # EVERY arm sees the same thing: the token sequence. CARMA's causal
             # inputs are PARSED OUT OF THOSE TOKENS, never taken from the
-            # generator, so the engine gets a structured read of information the
-            # dense arms also have rather than a privileged side channel.
-            if is_carma:
-                extra["a_given"] = world.graph_tokens(ids, n_out=cfg.causal.n_vars)
-            if interv is not None:
-                node_t, value_t = world.intervention_tokens(ids)
-                dm, dv = interv(node_t, value_t, cfg.causal.d_var)
-                extra["do_mask"], extra["do_values"] = dm, dv
+            # generator, and delivered only from world.causal_from onward.
+            extra = fwd_kwargs(arm, world, ids, cfg, args, interv)
         elif task in PROCEDURAL:
             batch = world.sample(sim_rng, args.batch)
             ids = batch["input_ids"].to(device)
             targets = ids
             strat = batch["stratum"].to(device)
-            # no side inputs at all here, so information parity is automatic
+            extra = fwd_kwargs(arm, world, ids, cfg, args)
         else:
             ids, targets = corpus.next_batch(device)
+            extra = fwd_kwargs(arm, world, ids, cfg, args)
 
         # ---- forward / loss -------------------------------------------
         fwd = dict(extra)
-        if is_carma:
-            fwd["n_steps"] = args.r
-            if use_pondernet:
-                fwd["collect_step_logits"] = True
+        if use_pondernet:
+            fwd["collect_step_logits"] = True
+            if task == "toy":
+                fwd["step_logit_positions"] = sup_pos          # the supervised positions only
+            else:
                 n_sub = max(1, int(round(args.subsample * (block - 1))))
-                pos = torch.randint(0, block - 1, (ids.shape[0], n_sub), device=device)
-                fwd["step_logit_positions"] = pos
+                fwd["step_logit_positions"] = torch.randint(0, block - 1, (ids.shape[0], n_sub), device=device)
 
         with amp:
             out = model(ids, **fwd)
-            lkw = {}
-            if is_carma:
-                lkw["a_given"] = extra.get("a_given")
-                # effect_targets are the one thing NOT derivable from the tokens:
-                # they are oracle effect magnitudes. Supplying them gives the
-                # grounded arm supervision the other arms cannot receive (they
-                # have no effect head), which confounds an architecture
-                # comparison. Off by default; --causal-supervision effect turns
-                # it on for the registered stage-2 grounding run, and the CSV
-                # column makes it visible which was used.
-                if task == "toy" and arm == "grounded" and args.causal_supervision == "effect":
-                    lkw["effect_targets"] = batch["effect"].to(device)
-            terms = model.loss(out, targets, **lkw)
+            if task == "toy":
+                lm_t = supervised_ce(out, sup_pos, sup_tgt, sup_msk)
+                if is_carma:
+                    lkw = {"a_given": extra.get("a_given"), "lm_override": lm_t,
+                           # world_model_tokens is next-token CE over the prefix
+                           "exclude_terms": ("world_model_tokens",) if args.toy_supervision == "answer" else ()}
+                    # effect_targets are the one thing NOT derivable from the tokens
+                    # (oracle effect magnitudes): off by default, see --causal-supervision
+                    if arm == "grounded" and args.causal_supervision == "effect":
+                        lkw["effect_targets"] = batch["effect"].to(device)
+                    terms = model.loss(out, targets, **lkw)
+                else:
+                    terms = model.loss(out, targets, lm_override=lm_t)
+            elif is_carma:
+                terms = model.loss(out, targets, a_given=extra.get("a_given"))
+            else:
+                terms = model.loss(out, targets)
             loss = terms["total"] / args.accum
 
         loss.backward()
@@ -1843,48 +2579,75 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             gn = torch.tensor(float("nan"))
 
         tokens_seen += tokens_per_step
+        examples_seen = (step + 1) * args.batch
+
+        # ---- evaluation + convergence ---------------------------------
+        is_eval_step = (step % args.eval_every == 0 or step == total_steps - 1)
+        erows = []
+        if is_eval_step and (eval_sets or proc_eval is not None or monitor is not None):
+            erows = do_eval(step)
+            final_rows = erows or final_rows
+            if erows and task == "toy":
+                print_eval_summary(erows, eval_sets, args.toy_vars, args.r)
+            elif erows:
+                print("      [eval] " + "  ".join(f"{er['stratum']}:{er['acc']:.3f}" for er in erows
+                                                  if er["metric"] == "task_exact"), flush=True)
+            if monitor is not None:
+                mon_acc = monitor_accuracy(model, monitor, arm, cfg, args, interv, device, task)
+                mon_hist.append(mon_acc)
+                print(f"      [converge] train exact-match {hardest} = {mon_acc:.4f} "
+                      f"(history {', '.join(f'{v:.3f}' for v in mon_hist[-(args.converge_patience + 1):])})",
+                      flush=True)
+                if mon_acc >= args.converge_stop_acc:
+                    exit_reason, stop_now = "converged_at_ceiling", True
+                elif step + 1 >= args.converge_min_steps and \
+                        _flat(mon_hist, args.converge_patience, args.converge_delta):
+                    exit_reason, stop_now = "converged_flat", True
 
         # ---- logging ---------------------------------------------------
-        if step % args.log_every == 0 or step == total_steps - 1:
+        if step % args.log_every == 0 or step == total_steps - 1 or stop_now:
             now = time.time()
             row = {"wall_s": round(wall_offset + now - t0, 2), "step": step, "task": task,
-                   "arm": arm, "seed": seed, "tokens_seen": tokens_seen, "lr": f"{lr:.3e}",
+                   "arm": arm, "seed": seed, "tokens_seen": tokens_seen, "examples_seen": examples_seen,
+                   "lr": f"{lr:.3e}", "lr_peak": f"{args.lr:g}",
                    "grad_norm": f"{float(gn):.4f}" if math.isfinite(float(gn)) else "",
                    "tokens_per_s": round((tokens_seen - last_tok) / max(1e-6, now - last_t), 1)}
             for k, v in terms.items():
-                row[f"loss_{k}" if k != "total" else "loss_total"] = f"{float(v):.6f}"
-            # THE cross-arm comparable number. loss_total is not: the dense arm
-            # optimises plain CE while the CARMA arms add ten auxiliary terms,
-            # and loss_lm is a depth-weighted 25%-subsample estimate for CARMA
-            # but full-sequence CE for dense. eval_lm is computed the same way
-            # for every arm -- full-sequence next-token CE from the final-depth
-            # logits, no auxiliaries, no subsampling.
+                row[f"loss_{k}" if k != "total" else "loss_total"] = f"{float(v.detach() if torch.is_tensor(v) else v):.6f}"
+            # THE cross-arm comparable number: computed identically for every
+            # arm from the final-depth logits, no auxiliaries, no subsampling.
+            # Toy: CE at the supervised positions; otherwise next-token CE.
             with torch.no_grad():
-                lg = out["logits"]
-                ev = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]),
-                                     targets[:, 1:].reshape(-1))
+                if task == "toy":
+                    ev, _ = supervised_ce({"logits": out["logits"]}, sup_pos, sup_tgt, sup_msk)
+                else:
+                    lg = out["logits"]
+                    ev = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), targets[:, 1:].reshape(-1))
                 row["eval_lm"] = f"{float(ev):.6f}"
                 row["eval_ppl"] = f"{math.exp(min(20.0, float(ev))):.3f}"
             if out.get("p_halt") is not None:
-                row["expected_depth"] = f"{float(out['expected_depth'].mean()):.4f}"
+                row["expected_depth"] = f"{float(out['expected_depth'].float().mean()):.4f}"
+            if "loop_state_rms" in out:
+                row["loop_state_rms"] = "|".join(f"{v:.4f}" for v in out["loop_state_rms"])
+                row["loop_update_rms"] = "|".join(f"{v:.4f}" for v in out["loop_update_rms"])
+                row["loop_cos_final"] = f"{out['loop_cos_final']:.4f}"
             if out.get("moe_stats"):
                 row["moe_max_over_mean_load"] = f"{max(s['max_over_mean_load'] for s in out['moe_stats']):.3f}"
                 row["moe_dead_experts"] = max(s["n_dead_experts"] for s in out["moe_stats"])
             if task == "toy":
                 row.update(_toy_metrics(out, batch, strat, world, device))
-                if eval_logger is not None and (step % args.eval_every == 0 or step == total_steps - 1):
-                    erows = run_stratified_eval(model, eval_sets, args.toy_vars, is_carma, cfg, args,
-                                                interv, device, step, arm, seed, meta)
-                    eval_logger.log(erows)
-                    for er in erows:
-                        if er["stratum"] == "all" and er["n_loops"] in ("", args.r):
-                            row[f"eval_acc_N{er['eval_vars']}"] = f"{er['acc']:.4f}"
-                    summ = "  ".join(f"N={er['eval_vars']}" + (f"@R{er['n_loops']}" if er["n_loops"] != "" else "")
-                                     + f":{er['acc']:.3f}" for er in erows if er["stratum"] == "all")
-                    print(f"      [eval] {summ}", flush=True)
+                for er in erows:
+                    if er["stratum"] == "all" and er["metric"] == "answer" and er["n_loops"] in ("", args.r):
+                        row[f"eval_acc_N{er['eval_vars']}"] = f"{er['acc']:.4f}"
             elif task in PROCEDURAL:
-                row.update(procedural_metrics(out, ids, batch["answer_mask"].to(device),
+                o2 = dict(out)
+                if out.get("expected_depth") is not None and out["expected_depth"].dim() == 2:
+                    am = batch["answer_mask"].to(device).float()
+                    o2["expected_depth"] = (out["expected_depth"] * am).sum(1) / am.sum(1).clamp(min=1)
+                row.update(procedural_metrics(o2, ids, batch["answer_mask"].to(device),
                                               strat, world.stratum_names()))
+            if mon_hist:
+                row["monitor_acc"] = f"{mon_hist[-1]:.4f}"
             row["causal_supervision"] = args.causal_supervision
             row["dense_match"] = DENSE_MATCH.get(arm, "")
             row["dense_layers"] = meta.get("dense_layers", "")
@@ -1894,10 +2657,14 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             row["edge_order"] = args.edge_order
             row["hide_order"] = int(args.hide_order)
             row["train_rebalance"] = int(args.train_rebalance)
-            if args.train_rebalance and getattr(world, "last_mix", None):
+            row["train_strata"] = args.train_strata
+            if args.train_rebalance and getattr(world, "last_mix", None) and not train_strata:
                 row["train_mix"] = "|".join(f"{k}:{world.last_mix[k]:.2f}" for k in SCMWorld.REBALANCE_BUCKETS)
-            for k in ("residual_init", "init_n_res", "res_scale", "loop_embed"):
+            for k in ("residual_init", "init_n_res", "res_scale", "loop_embed", "n_slots", "pos_enc",
+                      "out_init", "workspace_causal"):
                 row[k] = meta.get(k, "")
+            row["toy_supervision"] = args.toy_supervision if task == "toy" else ""
+            row["harness"] = HARNESS_VERSION
             if (task == "toy" and is_carma and args.align_every
                     and step % args.align_every == 0):
                 row.update(slot_variable_alignment(model, world, sim_rng, args,
@@ -1905,15 +2672,16 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             if device.type == "cuda":
                 row["peak_mem_mb"] = round(torch.cuda.max_memory_allocated() / 2 ** 20, 1)
             logger.log(row)
-            print(f"  step {step:>6}/{total_steps}  loss {float(terms['total']):.4f}"
+            print(f"  step {step:>6}/{total_steps}  ex {examples_seen:,}  loss {float(terms['total'].detach()):.4f}"
                   + (f"  acc {row.get('toy_answer_acc','-')}" if task == "toy" else "")
                   + (f"  tok {row.get('task_token_acc','-')}"
                      f" exact {row.get('task_exact_acc','-')}" if task in PROCEDURAL else "")
+                  + (f"  cos {row['loop_cos_final']}" if "loop_cos_final" in row else "")
                   + f"  {row['tokens_per_s']:.0f} tok/s", flush=True)
             last_t, last_tok = now, tokens_seen
 
         # ---- checkpoint -------------------------------------------------
-        if ckpt.due() or step == total_steps - 1:
+        if ckpt.due() or step == total_steps - 1 or stop_now:
             payload = {
                 "step": step + 1, "tokens_seen": tokens_seen, "arm": arm, "seed": seed,
                 "task": task, "config": cfg.to_dict(), "meta": meta,
@@ -1923,136 +2691,294 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
                 "cursor": corpus.cursor if corpus is not None else 0,
                 "sim_rng": sim_rng.bit_generator.state,
                 "wall_s": wall_offset + time.time() - t0, "args": vars(args),
+                "monitor_hist": mon_hist, "steps_to_target": steps_to_target,
+                "stop_reason": exit_reason if stop_now else "",
             }
             p = ckpt.save(payload, step + 1)
             print(f"  [ckpt] step {step+1} -> {p}", flush=True)
             if ckpt.preempted:
                 exit_reason = "preempted"
                 break
+        if stop_now:
+            print(f"  [converge] stopping at step {step + 1}: {exit_reason}", flush=True)
+            break
 
     if prefetcher is not None:
         prefetcher.close()
     logger.close()
     if eval_logger is not None:
         eval_logger.close()
-    return {"arm": arm, "seed": seed, "task": task, "steps_done": step + 1,
-            "tokens_seen": tokens_seen, "exit": exit_reason, **meta}
+
+    res = {"arm": arm, "seed": seed, "task": task, "tag": tag, "lr": args.lr, "steps_done": step + 1,
+           "tokens_seen": tokens_seen, "examples_seen": (step + 1) * args.batch, "exit": exit_reason,
+           "steps_to_target": steps_to_target, "target_acc": args.target_acc,
+           "examples_to_target": {k: (v + 1) * args.batch for k, v in steps_to_target.items()},
+           "monitor_hist": mon_hist, **meta}
+    if task == "toy" and final_rows:
+        res.update(run_gates(arm, final_rows, args))
+    return res
+
+
+def run_gates(arm: str, rows: List[dict], args) -> dict:
+    """Validity gates read off the FINAL in-distribution eval.
+
+    copy gate   both copy strata (nondesc: answer = observed value; self:
+                answer = the do() value) at >= --copy-gate. Required of the
+                looped_clean arm: a loop that cannot learn to copy is a FAILED
+                RUN, reported as such, never as 'recurrence is not sufficient'.
+    cot gate    dense_cot only: answer accuracy given the GOLD chain >= 0.95 on
+                every stratum, else the arm is not a valid CoT baseline."""
+    ind = [r for r in rows if r["eval_vars"] == args.toy_vars and r["n_loops"] in ("", args.r)]
+    acc = {(r["metric"], r["stratum"]): r["acc"] for r in ind}
+    out = {}
+    c = [acc.get(("answer", s)) for s in ("nondesc", "self")]
+    if all(v is not None for v in c):
+        ok = min(c) >= args.copy_gate
+        out["gate_copy"] = "pass" if ok else "FAILED"
+        out["gate_copy_detail"] = f"nondesc {c[0]:.3f} self {c[1]:.3f} (>= {args.copy_gate})"
+        if not ok:
+            print(f"  [gate] {arm}: copy strata not learned ({out['gate_copy_detail']}) -- "
+                  + ("REPORT AS A FAILED RUN" if arm == "looped_clean" else "flagged"), flush=True)
+    if arm == "dense_cot":
+        g = [v for (m, s), v in acc.items() if m == "answer_gold_chain" and s != "all"]
+        if g:
+            out["cot_gold_chain_min"] = round(min(g), 4)
+            out["cot_valid"] = bool(min(g) >= 0.95)
+            print(f"  [gate] dense_cot gold-chain upper bound min over strata {min(g):.3f} -> "
+                  f"{'VALID' if out['cot_valid'] else 'INVALID (< 0.95): not a published-strength CoT baseline'}",
+                  flush=True)
+    return out
 
 
 @torch.no_grad()
-def _answer_predictions(model, ids: torch.Tensor, world: "SCMWorld", is_carma: bool,
-                        cfg, args, interv=None, n_loops: Optional[int] = None) -> torch.Tensor:
-    """Predicted answer VALUE (0..K-1) for each example, per the arm's protocol.
+def monitor_accuracy(model, monitor, arm, cfg, args, interv, device, task) -> float:
+    was = model.training
+    model.eval()
+    try:
+        if task == "toy":
+            hits = []
+            for b, _ in monitor.batches(args.eval_batch, device):
+                pred = _answer_predictions(model, b, monitor.world, arm, cfg, args, interv)
+                hits.append((pred == b["answer"]).float().cpu())
+            return float(torch.cat(hits).mean())
+        ex, _, _ = monitor.score(model, arm, cfg, args, device)
+        return float(ex.float().mean())
+    finally:
+        if was:
+            model.train()
 
-    Non-CoT arms: a single forward pass; the logit at the ANS cue position
-    predicts the answer token (teacher-forced prefix, which for these arms is
-    the entire input anyway).
 
-    CoT arm: the chain is GENERATED, not teacher-forced. Everything from the
-    CHAIN marker onward is blanked, then decoded greedily token by token until
-    the ANS cue has been emitted and one more token (the answer) follows, or
-    the chain budget runs out. The scored token is whatever the model put after
-    its own ANS cue -- so a wrong chain that leads to a wrong answer is scored
-    wrong, which is the point of the arm.
-    """
-    B = ids.shape[0]
-    if not world.cot:
-        fwd = {}
-        if is_carma:
-            fwd["n_steps"] = n_loops or args.r
-            fwd["a_given"] = world.graph_tokens(ids, n_out=cfg.causal.n_vars)
-            if interv is not None:
-                node_t, value_t = world.intervention_tokens(ids)
-                fwd["do_mask"], fwd["do_values"] = interv(node_t, value_t, cfg.causal.d_var)
-        out = model(ids, **fwd)
-        return (out["logits"][:, world.ans_cue_pos].argmax(-1) - world.VAL0).clamp(0, world.K - 1)
-
-    # --- generate the chain -----------------------------------------------
+@torch.no_grad()
+def _generate_chain(model, ids: torch.Tensor, world: "SCMWorld", arm, cfg, args, interv=None,
+                    n_loops=None) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Free-running CoT. Everything from the CHAIN marker onward is blanked,
+    then decoded greedily until the model emits its own ANS cue and one more
+    token (the answer). A wrong chain that leads to a wrong answer is scored
+    wrong. Each step runs the model on the prefix up to the furthest active
+    position only (the model is causal, so later PADs would change nothing).
+    Returns (predicted answer value, generated sequence)."""
+    B, dev = ids.shape[0], ids.device
+    ar = torch.arange(B, device=dev)
     gen = ids.clone()
     gen[:, world.off_chain:] = world.PAD
     gen[:, world.off_chain] = world.CHAIN
-    cur = torch.full((B,), world.off_chain + 1, dtype=torch.long, device=ids.device)
-    pred = torch.full((B,), -1, dtype=torch.long, device=ids.device)
-    seen_ans = torch.zeros(B, dtype=torch.bool, device=ids.device)
+    cur = torch.full((B,), world.off_chain + 1, dtype=torch.long, device=dev)
+    pred = torch.full((B,), -1, dtype=torch.long, device=dev)
+    seen_ans = torch.zeros(B, dtype=torch.bool, device=dev)
     max_pos = world.seq_len - 1
     for _ in range(world.chain_len + 2):
         active = (pred < 0) & (cur <= max_pos)
         if not bool(active.any()):
             break
-        logits = model(gen)["logits"]                               # (B, T, V)
-        prev = (cur - 1).clamp(min=0)
-        nxt = logits[torch.arange(B, device=ids.device), prev].argmax(-1)
-        # a model that emits its ANS cue early is allowed to answer early
+        L = int(cur[active].max())
+        x = gen[:, :L]
+        logits = model(x, **fwd_kwargs(arm, world, x, cfg, args, interv, n_loops))["logits"]
+        nxt = logits[ar, (cur - 1).clamp(min=0, max=L - 1)].argmax(-1)
         just_answered = active & seen_ans
         pred = torch.where(just_answered, (nxt - world.VAL0).clamp(0, world.K - 1), pred)
         seen_ans = seen_ans | (active & (nxt == world.ANS))
         write = active & ~just_answered
-        gen[torch.arange(B, device=ids.device)[write], cur[write]] = nxt[write]
+        gen[ar[write], cur[write]] = nxt[write]
         cur = cur + write.long()
-    # models that never emitted ANS inside the budget: force the cue and read one token
     left = pred < 0
-    if bool(left.any()):
+    if bool(left.any()):                 # never emitted ANS inside the budget: force the cue
         pos = cur.clamp(max=max_pos - 1)
-        gen[torch.arange(B, device=ids.device)[left], pos[left]] = world.ANS
-        logits = model(gen)["logits"]
-        nxt = logits[torch.arange(B, device=ids.device), pos].argmax(-1)
+        gen[ar[left], pos[left]] = world.ANS
+        x = gen[:, :int(pos.max()) + 1]
+        logits = model(x, **fwd_kwargs(arm, world, x, cfg, args, interv, n_loops))["logits"]
+        nxt = logits[ar, pos].argmax(-1)
         pred = torch.where(left, (nxt - world.VAL0).clamp(0, world.K - 1), pred)
-    return pred
+    return pred, gen
 
 
 @torch.no_grad()
-def run_stratified_eval(model, eval_sets: dict, train_n: int, is_carma: bool, cfg, args,
-                        interv, device, step: int, arm: str, seed: int, meta: dict) -> List[dict]:
-    """One long-format row per (eval world, stratum) plus an 'all' row per world."""
+def _answer_predictions(model, b: dict, world: "SCMWorld", arm: str, cfg, args, interv=None,
+                        n_loops: Optional[int] = None, protocol: str = "answer") -> torch.Tensor:
+    """Predicted answer VALUE (0..K-1) per example.
+
+    Non-CoT arms (and protocol='gold'): one forward on the input truncated at
+    the ANS cue; the cue's logit is read. The answer token is not in the input.
+    CoT arms, protocol='answer': the chain is GENERATED (see _generate_chain)."""
+    ids, cue = b["input_ids"], b["ans_cue"]
+    if world.cot and protocol == "answer":
+        return _generate_chain(model, ids, world, arm, cfg, args, interv, n_loops)[0]
+    x = world.model_input(ids, cue)
+    out = model(x, **fwd_kwargs(arm, world, x, cfg, args, interv, n_loops))
+    B = ids.shape[0]
+    lg = out["logits"][torch.arange(B, device=ids.device), cue.clamp(max=x.shape[1] - 1)]
+    return (lg.argmax(-1) - world.VAL0).clamp(0, world.K - 1)
+
+
+@torch.no_grad()
+def _chain_step_scores(model, b: dict, world: "SCMWorld", arm, cfg, args, gen: torch.Tensor,
+                       n_loops=None):
+    """Per-example (correct steps teacher-forced, correct steps free-running,
+    n gold steps, free-running chain exactly right). A step is one (VAR, VAL)
+    pair; it is correct when BOTH tokens match the gold pair at that index.
+    Free-running exactness also requires ANS at the gold cue position."""
+    ids, cue, n_steps = b["input_ids"], b["ans_cue"], b["chain_len"]
+    B, dev = ids.shape[0], ids.device
+    x = world.model_input(ids, cue)
+    lg = model(x, **fwd_kwargs(arm, world, x, cfg, args, None, n_loops))["logits"]
+    pred_next = lg.argmax(-1)                                   # predicts position p+1
+    N = world.N
+    k = torch.arange(N, device=dev)
+    var_pos = world.off_chain + 1 + 2 * k                       # (N,)
+    val_pos = var_pos + 1
+    valid = k[None] < n_steps[:, None]                          # (B, N)
+    vp = var_pos.clamp(max=x.shape[1] - 1)
+    lp = val_pos.clamp(max=x.shape[1] - 1)
+    tf_ok = (pred_next[:, vp - 1] == ids[:, vp]) & (pred_next[:, lp - 1] == ids[:, lp]) & valid
+    gv = gen[:, var_pos.clamp(max=gen.shape[1] - 1)]
+    gl = gen[:, val_pos.clamp(max=gen.shape[1] - 1)]
+    free_ok = (gv == ids[:, var_pos.clamp(max=ids.shape[1] - 1)]) & \
+              (gl == ids[:, val_pos.clamp(max=ids.shape[1] - 1)]) & valid
+    exact = (free_ok.sum(1) == n_steps) & (gen[torch.arange(B, device=dev), cue] == world.ANS)
+    return tf_ok.sum(1), free_ok.sum(1), n_steps, exact
+
+
+@torch.no_grad()
+def run_stratified_eval(model, eval_sets: dict, train_n: int, arm: str, cfg, args,
+                        interv, device, step: int, seed: int, meta: dict) -> List[dict]:
+    """Long format: one row per (eval world, n_loops, metric, stratum) plus an
+    'all' row. Non-CoT arms report metric 'answer'. dense_cot also reports
+    'answer_gold_chain' (the gold chain teacher-forced: its upper bound),
+    'chain_step_tf' / 'chain_step_free' (per-step chain accuracy, teacher-
+    forced and free-running; n = chain steps, which are not independent, so
+    their Wilson intervals are optimistic) and 'chain_exact_free'."""
     was_training = model.training
     model.eval()
     rows = []
-    # looped arms are scored at every depth in --eval-loops (default: the training
-    # depth only); dense arms have no depth knob and get a single pass
-    loop_list = list(args.eval_loops or [args.r]) if is_carma else [None]
+    loop_list = list(args.eval_loops or [args.r]) if arm in LOOPED_ARMS else [None]
     for n, es in eval_sets.items():
-      for n_loops in loop_list:
-        correct, strata = [], []
-        for b, st in es.batches(args.eval_batch, device):
-            pred = _answer_predictions(model, b["input_ids"], es.world, is_carma, cfg, args, interv,
-                                       n_loops=n_loops)
-            correct.append((pred == b["answer"]).long().cpu())
-            strata.append(st.cpu())
-        correct = torch.cat(correct); strata = torch.cat(strata)
-        base = {"step": step, "arm": arm, "seed": seed, "train_vars": train_n, "eval_vars": n,
-                "ood": int(n != train_n), "edge_order": args.edge_order, "hide_order": int(args.hide_order),
-                "n_loops": "" if n_loops is None else n_loops, "train_loops": args.r if is_carma else "",
-                "train_rebalance": int(args.train_rebalance), "residual_init": args.residual_init,
-                "loop_embed": meta.get("loop_embed", ""),
-                "tokens_per_example": es.world.seq_len, "chain_tokens": es.world.chain_len,
-                "params": meta.get("params", ""), "flops_per_example": meta.get("flops_per_example", "")}
-        k_all, n_all = int(correct.sum()), int(correct.numel())
-        lo, hi = wilson_interval(k_all, n_all)
-        rows.append({**base, "stratum": "all", "n": n_all, "acc": k_all / n_all,
-                     "wilson_lo": lo, "wilson_hi": hi,
-                     "copy_baseline": float(np.mean(list(es.copy_baseline.values()))), "chance": es.chance})
-        for i, nm in enumerate(es.names):
-            m = strata == i
-            cnt = int(m.sum())
-            if cnt == 0:
-                continue
-            k = int(correct[m].sum())
-            lo, hi = wilson_interval(k, cnt)
-            rows.append({**base, "stratum": nm, "n": cnt, "acc": k / cnt, "wilson_lo": lo, "wilson_hi": hi,
-                         "copy_baseline": es.copy_baseline[nm], "chance": es.chance})
+        w = es.world
+        for n_loops in loop_list:
+            acc = {k: [] for k in ("answer", "answer_gold_chain", "chain_exact_free")}
+            steps = {k: [] for k in ("chain_step_tf", "chain_step_free")}
+            n_steps_all, strata = [], []
+            for b, st in es.batches(args.eval_batch, device):
+                if w.cot:
+                    pred, gen = _generate_chain(model, b["input_ids"], w, arm, cfg, args, interv, n_loops)
+                    acc["answer"].append((pred == b["answer"]).long().cpu())
+                    pg = _answer_predictions(model, b, w, arm, cfg, args, interv, n_loops, protocol="gold")
+                    acc["answer_gold_chain"].append((pg == b["answer"]).long().cpu())
+                    tf, fr, ns, ex = _chain_step_scores(model, b, w, arm, cfg, args, gen, n_loops)
+                    steps["chain_step_tf"].append(tf.cpu()); steps["chain_step_free"].append(fr.cpu())
+                    n_steps_all.append(ns.cpu()); acc["chain_exact_free"].append(ex.long().cpu())
+                else:
+                    pred = _answer_predictions(model, b, w, arm, cfg, args, interv, n_loops)
+                    acc["answer"].append((pred == b["answer"]).long().cpu())
+                strata.append(st.cpu())
+            strata = torch.cat(strata)
+            base = {"step": step, "examples_seen": (step + 1) * args.batch, "arm": arm, "seed": seed,
+                    "lr": args.lr, "train_vars": train_n, "eval_vars": n, "ood": int(n != train_n),
+                    "edge_order": args.edge_order, "hide_order": int(args.hide_order),
+                    "n_loops": "" if n_loops is None else n_loops,
+                    "train_loops": args.r if arm in LOOPED_ARMS else "",
+                    "train_rebalance": int(args.train_rebalance), "train_strata": args.train_strata,
+                    "residual_init": args.residual_init, "loop_embed": meta.get("loop_embed", ""),
+                    "n_slots": meta.get("n_slots", ""), "pos_enc": args.pos_enc, "out_init": args.out_init,
+                    "toy_supervision": args.toy_supervision, "harness": HARNESS_VERSION,
+                    "tokens_per_example": meta.get("tokens_per_example", w.seq_len),
+                    "chain_tokens": meta.get("chain_tokens_per_example", w.chain_len),
+                    "params": meta.get("params", ""), "flops_per_example": meta.get("flops_per_example", "")}
+            series = {k: (torch.cat(v), None) for k, v in acc.items() if v}
+            if w.cot:
+                ns_all = torch.cat(n_steps_all)
+                series.update({k: (torch.cat(v), ns_all) for k, v in steps.items()})
+            for metric, (hit, denom) in series.items():
+                is_step = denom is not None
+                for i, nm in [(-1, "all")] + list(enumerate(es.names)):
+                    msk = torch.ones_like(strata, dtype=torch.bool) if i < 0 else strata == i
+                    cnt_ex = int(msk.sum())
+                    if cnt_ex == 0:
+                        continue
+                    k = int(hit[msk].sum())
+                    cnt = int(denom[msk].sum()) if is_step else cnt_ex
+                    lo, hi = wilson_interval(k, cnt)
+                    if metric.startswith("answer"):
+                        cb = (float(np.nanmean(list(es.copy_baseline.values()))) if i < 0
+                              else es.copy_baseline[nm])
+                    else:
+                        cb = ""
+                    rows.append({**base, "metric": metric, "stratum": nm, "n": cnt, "acc": k / max(1, cnt),
+                                 "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": cb, "chance": es.chance})
     if was_training:
         model.train()
     return rows
 
 
-EVAL_FIELDS = ["step", "arm", "seed", "train_vars", "eval_vars", "ood", "edge_order", "hide_order",
-               "n_loops", "train_loops", "train_rebalance", "residual_init", "loop_embed",
-               "stratum", "n", "acc", "wilson_lo", "wilson_hi", "copy_baseline", "chance",
-               "tokens_per_example", "chain_tokens", "params", "flops_per_example"]
+@torch.no_grad()
+def run_procedural_eval(model, es: "ProceduralEvalSet", arm, cfg, args, device, step, seed, meta):
+    was = model.training
+    model.eval()
+    rows = []
+    loop_list = list(args.eval_loops or [args.r]) if arm in LOOPED_ARMS else [None]
+    for n_loops in loop_list:
+        ex, th, tn = es.score(model, arm, cfg, args, device, n_loops, args.eval_batch)
+        st = es.data["stratum"]
+        base = {"step": step, "examples_seen": (step + 1) * args.batch, "arm": arm, "seed": seed,
+                "lr": args.lr, "eval_vars": "", "ood": 0, "n_loops": "" if n_loops is None else n_loops,
+                "train_loops": args.r if arm in LOOPED_ARMS else "", "residual_init": args.residual_init,
+                "loop_embed": meta.get("loop_embed", ""), "n_slots": meta.get("n_slots", ""),
+                "pos_enc": args.pos_enc, "out_init": args.out_init, "harness": HARNESS_VERSION,
+                "params": meta.get("params", "")}
+        for i, nm in [(-1, "all")] + list(enumerate(es.names)):
+            msk = torch.ones_like(st, dtype=torch.bool) if i < 0 else st == i
+            if int(msk.sum()) == 0:
+                continue
+            for metric, k, cnt in (("task_exact", int(ex[msk].sum()), int(msk.sum())),
+                                   ("task_token", int(th[msk].sum()), int(tn[msk].sum()))):
+                lo, hi = wilson_interval(k, cnt)
+                rows.append({**base, "metric": metric, "stratum": nm, "n": cnt, "acc": k / max(1, cnt),
+                             "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": "", "chance": ""})
+    if was:
+        model.train()
+    return rows
+
+
+def print_eval_summary(rows: List[dict], eval_sets: dict, train_n: int, r: int) -> None:
+    """Every accuracy printed beside its stratum's copy baseline."""
+    for n in eval_sets:
+        for metric in ("answer", "answer_gold_chain"):
+            sel = [x for x in rows if x["eval_vars"] == n and x["metric"] == metric
+                   and x["n_loops"] in ("", r)]
+            if not sel:
+                continue
+            print(f"      [eval] N={n} {metric:<17s} " + "  ".join(
+                f"{x['stratum']} {x['acc']:.3f} (copy {x['copy_baseline']:.2f}, n={x['n']})" for x in sel),
+                flush=True)
+
+
+EVAL_FIELDS = ["step", "examples_seen", "arm", "seed", "lr", "train_vars", "eval_vars", "ood",
+               "edge_order", "hide_order", "n_loops", "train_loops", "train_rebalance", "train_strata",
+               "residual_init", "loop_embed", "n_slots", "pos_enc", "out_init", "toy_supervision",
+               "harness", "metric", "stratum", "n", "acc", "wilson_lo", "wilson_hi", "copy_baseline",
+               "chance", "tokens_per_example", "chain_tokens", "params", "flops_per_example"]
 
 
 class EvalLogger:
-    """Long-format evaluation CSV: one row per (step, eval world, stratum)."""
+    """Long-format evaluation CSV: one row per (step, eval world, metric, stratum)."""
 
     def __init__(self, path: pathlib.Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -2073,22 +2999,26 @@ class EvalLogger:
 
 
 def _toy_metrics(out, batch, strat, world: SCMWorld, device) -> dict:
-    """Answer accuracy and mean exit depth, overall and per hop-distance stratum."""
+    """Training-batch answer accuracy (logit at each example's ANS cue; for
+    CoT that is with the gold chain teacher-forced) and exit depth at the cue."""
     row = {}
     logits = out["logits"]
-    if logits.shape[1] <= world.ans_cue_pos:
-        return row
-    pred = logits[:, world.ans_cue_pos].argmax(-1)          # predicts the ANS value token
+    B = logits.shape[0]
+    cue = batch["ans_cue"].to(device).clamp(max=logits.shape[1] - 1)
+    ar = torch.arange(B, device=device)
+    pred = logits[ar, cue].argmax(-1)
     gold = (world.VAL0 + batch["answer"]).to(device)
     correct = (pred == gold).float()
     row["toy_answer_acc"] = f"{float(correct.mean()):.4f}"
     depth = out.get("expected_depth")
+    if depth is not None and depth.dim() == 2:
+        depth = depth[ar, cue]
     for i, name in enumerate(SCMWorld.stratum_names()):
         m = strat == i
         if bool(m.any()):
             row[f"toy_acc_{name}"] = f"{float(correct[m].mean()):.4f}"
             if depth is not None:
-                row[f"depth_{name}"] = f"{float(depth[m].mean()):.4f}"
+                row[f"depth_{name}"] = f"{float(depth[m].float().mean()):.4f}"
     return row
 
 
@@ -2113,8 +3043,6 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fraction of token positions used for the per-depth PonderNet loss")
 
     g = p.add_argument_group("model / optimisation")
-    g.add_argument("--dense-layers", type=int, default=0,
-                   help="override the matched layer count of a dense arm (0 = automatic)")
     g.add_argument("--r", type=int, default=None,
                    help="core loops during training (default: 4, or 6 for the *_r6 presets)")
     g.add_argument("--loop-embed", choices=["learned", "sinusoidal"], default="learned",
@@ -2151,6 +3079,72 @@ def build_parser() -> argparse.ArgumentParser:
                    help="simulator batches accumulated per alignment probe")
     g.add_argument("--pondernet", dest="pondernet", action="store_true", default=True)
     g.add_argument("--no-pondernet", dest="pondernet", action="store_false")
+
+    g = p.add_argument_group("v8: baseline repairs, sweeps and diagnostics")
+    g.add_argument("--lr-sweep", default="",
+                   help="comma-separated peak LRs (e.g. 1e-4,3e-4,1e-3); every arm x seed runs at each, "
+                        "tagged _lr<value>, and logs/results_<task>.md tabulates them per arm and seed")
+    g.add_argument("--out-init", choices=["zero", "scaled"], default="zero",
+                   help="residual output projections (wo, w2, out_proj) start at exactly 0 (v8 default) "
+                        "or at fan-in x 1/sqrt(2 n_res) (all runs <= v7). looped_clean's sandwich-normed "
+                        "core is exempt (see LoopedClean)")
+    g.add_argument("--pos-enc", choices=["rope", "nope"], default="rope",
+                   help="'nope' removes rotary position encoding (causal mask only)")
+    g.add_argument("--toy-supervision", choices=["answer", "lm"], default="answer",
+                   help="toy loss. 'answer' (v8 default, every arm): CE at the ANS cue only (CoT: chain "
+                        "tokens + answer). 'lm': next-token CE over the whole prefix + answer (diagnostic). "
+                        "The answer token is never in the input under either")
+    g.add_argument("--train-strata", default="",
+                   help="restrict the toy TRAINING stream to these strata (e.g. 'hop1' for the dense "
+                        "hop-1 diagnostic); evaluation unchanged")
+    g.add_argument("--target-acc", type=float, default=0.99,
+                   help="steps_to_target records the first eval at which each in-distribution stratum "
+                        "reaches this accuracy (summary JSON and results table)")
+    g.add_argument("--converge-patience", type=int, default=5,
+                   help="stop when train exact-match on the hardest trained stratum (a SEPARATE fixed "
+                        "monitor set) gains < --converge-delta over this many evals; --steps is the cap. "
+                        "0 = fixed step count (<= v7 behaviour)")
+    g.add_argument("--converge-delta", type=float, default=0.005)
+    g.add_argument("--converge-min-steps", type=int, default=0,
+                   help="never stop as 'flat' before this step (guards early plateaus); "
+                        "the ceiling stop (--converge-stop-acc) is unaffected")
+    g.add_argument("--converge-n", type=int, default=200, help="monitor-set size (hardest stratum only)")
+    g.add_argument("--converge-stop-acc", type=float, default=0.999,
+                   help="also stop once the monitor reaches this accuracy")
+    g.add_argument("--copy-gate", type=float, default=0.9,
+                   help="final nondesc AND self accuracy must reach this or the run is flagged; "
+                        "looped_clean runs that fail it are reported as FAILED runs")
+    g.add_argument("--n-slots", type=int, default=None,
+                   help="workspace slot count override (slot-count sweep {1,2,4,8,16}); tagged _S<n>")
+    g.add_argument("--ws-mlp", choices=["slot", "token"], default="slot",
+                   help="causal workspace write-MLP placement: 'slot' (default, the <= v7 placement, on every "
+                        "(position, slot) state: 8 T S D^2 per visit) or 'token' (on each written value, 8 T D^2)")
+    g.add_argument("--n-registers", type=int, default=None,
+                   help="dense_registers: number of causal register tokens (default = the slot count)")
+    g.add_argument("--dense-layers", type=int, default=0,
+                   help="pin the layer count of every dense-architecture arm (0 = auto-size to the "
+                        "params/FLOP target); tagged _L<n>")
+    g.add_argument("--cot-layout", choices=["compact", "fixed"], default="compact",
+                   help="dense_cot sequence layout; 'fixed' is the <= v7 PAD-filled block")
+    g.add_argument("--eval-max-draws", type=int, default=2000,
+                   help="generator batches (x512) the fixed eval set may draw to fill every stratum "
+                        "(<= v7: 400)")
+    g.add_argument("--causality-guard", choices=["cpu", "device"], default="cpu",
+                   help="where the pre-training causality probe runs (fp32, exact 0.0 required). "
+                        "It is always on; a non-causal model is a hard error")
+    g.add_argument("--moe-compute", choices=["sparse", "exact"], default="sparse",
+                   help="sparse (default, the measured step times): each expert runs on its routed tokens; "
+                        "float rounding can then depend on other tokens' routing (~1e-6, bounded by "
+                        "--moe-rounding-bound at start-up). exact: every expert on every token, bitwise "
+                        "causal, ~3x MoE-layer FFN cost")
+    g.add_argument("--moe-rounding-bound", type=float, default=1e-4,
+                   help="hard error if the sparse-MoE start-up probe exceeds this |d logit|")
+    g.add_argument("--audit", nargs="*", default=None, metavar="CKPT",
+                   help="audit checkpoint(s) (any harness version) for answer-token leakage under "
+                        "true / corrupted / PAD answer inputs; writes per-stratum Wilson intervals")
+    g.add_argument("--audit-out", default="leak_audit.csv")
+    g.add_argument("--report", default=None, metavar="LOG_DIR",
+                   help="write LOG_DIR/results_<task>.md from the eval CSVs there and exit")
 
     g = p.add_argument_group("toy SCM world")
     g.add_argument("--toy-vars", type=int, default=12)
@@ -2254,6 +3248,7 @@ def apply_smoke_defaults(args) -> None:
     args.sudoku_pool = 8
     args.align_every = 5
     args.align_batches = 8
+    args.converge_n = 8
     if args.ckpt_dir == "checkpoints":
         args.ckpt_dir = "checkpoints_smoke"
     if args.log_dir == "logs":
@@ -2267,6 +3262,28 @@ def apply_smoke_defaults(args) -> None:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    args.harness_version = HARNESS_VERSION
+    if args.report:
+        for task in ("toy", *PROCEDURAL):
+            p = write_report(args.report, task)
+            if p:
+                print(f"wrote {p}")
+        return 0
+    if args.audit is not None:
+        dev = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available())
+                           else ("cpu" if args.device == "auto" else args.device))
+        rows = []
+        for c in args.audit:
+            print(f"\n== audit {c}")
+            rows += audit_checkpoint(c, dev, batch=args.eval_batch)
+        if rows:
+            keys = list(dict.fromkeys(k for r in rows for k in r))
+            with open(args.audit_out, "w", newline="", encoding="utf-8") as fh:
+                wr = csv.DictWriter(fh, fieldnames=keys)
+                wr.writeheader()
+                wr.writerows(rows)
+            print(f"\nwrote {args.audit_out} ({len(rows)} rows)")
+        return 0
     if args.smoke:
         apply_smoke_defaults(args)
     if args.r is None:
@@ -2300,29 +3317,212 @@ def main(argv=None) -> int:
     print(f"device={device} task={args.task} arms={arms} seeds={seeds} "
           f"bf16={args.bf16} compile={args.compile} attn={args.attn}", flush=True)
 
+    lrs = [float(x) for x in args.lr_sweep.split(",") if x.strip()] if args.lr_sweep else [args.lr]
+    args._lr_in_tag = bool(args.lr_sweep)
+    if args.train_strata:
+        bad_s = [s for s in args.train_strata.split(",") if s and s not in SCMWorld.stratum_names()]
+        if bad_s:
+            sys.exit(f"--train-strata {bad_s}: choose from {SCMWorld.stratum_names()}")
+
     results = []
     for arm in arms:
-        for seed in seeds:
-            if args.smoke and args.resume == "auto":
-                # 20 steps total, split so the second pass genuinely RESUMES and
-                # continues rather than resuming into a no-op
-                total = args.steps
-                args.steps = total // 2
-                results.append(run_one(args, arm, seed, device))
-                print(f"  [smoke] resuming to continue {args.steps} -> {total}", flush=True)
-                args.steps = total
-                results.append(run_one(args, arm, seed, device))
-            else:
-                results.append(run_one(args, arm, seed, device))
+        for lr in lrs:
+            args.lr = lr
+            for seed in seeds:
+                if args.smoke and args.resume == "auto":
+                    # 20 steps total, split so the second pass genuinely RESUMES and
+                    # continues rather than resuming into a no-op
+                    total = args.steps
+                    args.steps = total // 2
+                    results.append(run_one(args, arm, seed, device))
+                    print(f"  [smoke] resuming to continue {args.steps} -> {total}", flush=True)
+                    args.steps = total
+                    results.append(run_one(args, arm, seed, device))
+                else:
+                    results.append(run_one(args, arm, seed, device))
 
     pathlib.Path(args.log_dir).mkdir(parents=True, exist_ok=True)
     summary = pathlib.Path(args.log_dir) / f"summary_{args.task}.json"
-    summary.write_text(json.dumps(results, indent=2, default=str))
+    prev = []
+    if summary.exists():
+        with contextlib.suppress(Exception):
+            prev = json.loads(summary.read_text())
+    summary.write_text(json.dumps(prev + results, indent=2, default=str))
     print(f"\nwrote {summary}")
     for r in results:
-        print(f"  {r['arm']:<9} seed {r['seed']}  steps {r['steps_done']:>6}  "
-              f"tokens {r['tokens_seen']:>12,}  params {r['params']:>12,}  {r['exit']}")
+        print(f"  {r['arm']:<15} lr {r.get('lr', ''):<8g} seed {r['seed']}  steps {r['steps_done']:>6}  "
+              f"examples {r.get('examples_seen', 0):>11,}  params {r['params']:>12,}  {r['exit']}"
+              + (f"  copy-gate {r['gate_copy']}" if "gate_copy" in r else "")
+              + (f"  cot {'valid' if r['cot_valid'] else 'INVALID'}" if "cot_valid" in r else "")
+              + (f"  to-{r['target_acc']:g}: {r['steps_to_target']}" if r.get("steps_to_target") else ""))
+    rp = write_report(args.log_dir, args.task)
+    if rp:
+        print(f"wrote {rp}")
     return 0
+
+
+# ===========================================================================
+# v8: --audit (ported from leak_audit.py) and --report
+# ===========================================================================
+@torch.no_grad()
+def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List[dict]:
+    """Does a trained toy checkpoint read the answer token it is scored on?
+
+    The checkpoint is rebuilt exactly as it was trained -- pre-v8 checkpoints
+    with the NON-causal workspace and pooled halting (the only place that may
+    build them) -- and scored on its own fixed eval sets (its --eval-seed,
+    --eval-per-stratum and, for pre-v8, the 400-batch draw budget, so the
+    examples are the ones its run reported). Inputs, all carrying the FULL
+    sequence through the answer token (the <= v7 scoring protocol):
+        true      unchanged
+        corrupt   answer token replaced by a different, uniformly drawn value
+        pad       answer token replaced by PAD
+    plus `trunc`, the v8 protocol (input ends at the ANS cue). A causal model
+    gives identical predictions under all four; a leaking one shows
+    acc_corrupt << acc_true with follow_corrupt ~ acc_true.
+    dense_cot is audited on the gold-chain protocol (its only teacher-forced read)."""
+    state = torch.load(path, map_location=device, weights_only=False)
+    defaults = vars(build_parser().parse_args([]))
+    a = argparse.Namespace(**{**defaults, **state["args"]})
+    legacy = is_legacy(a)
+    if legacy:
+        a.cot_layout, a.eval_max_draws, a.pos_enc = "fixed", 400, "rope"
+    arm = state["arm"]
+    if state.get("task", "toy") != "toy":
+        print(f"  {path}: task {state.get('task')} -- the answer-token audit is defined for the toy task")
+        return []
+    eval_sizes = sorted({a.toy_vars, *a.eval_vars})
+    fmt = dict(edge_order=a.edge_order, hide_order=a.hide_order, cot=(arm == "dense_cot"),
+               vocab_vars=max(eval_sizes), cot_layout=getattr(a, "cot_layout", "compact"))
+    ew = {n: SCMWorld(n, a.toy_values, int(round(a.toy_max_edges * (n / a.toy_vars))), **fmt)
+          for n in eval_sizes}
+    world = ew[a.toy_vars]
+    cfg = build_config(a, world, max_seq_len=max(w.seq_len for w in ew.values()))
+    model, _ = build_model(arm, cfg, a, device, legacy=legacy)
+    model.load_state_dict(state["model"])
+    model.eval()
+    interv = None
+    if state.get("interv") is not None:
+        interv = InterventionEncoder(cfg.causal.n_vars, a.toy_values, cfg.causal.d_var).to(device)
+        interv.load_state_dict(state["interv"])
+        interv.eval()
+    pr = causality_probe(model, arm, world, "toy", cfg, a, interv, randomize=False)
+    print(f"  {arm} ({'pre-v8' if legacy else 'v8'}) causality probe: max |d logit| {pr['max_dlogit']:.3e}"
+          f" -> {'causal' if pr['causal'] else 'READS FUTURE TOKENS'}", flush=True)
+    gen = torch.Generator().manual_seed(seed)
+    rows = []
+
+    def cue_pred(w, x, cue):
+        o = model(x, **fwd_kwargs(arm, w, x, cfg, a, interv))
+        lg = o["logits"][torch.arange(x.shape[0], device=x.device), cue]
+        return (lg.argmax(-1) - w.VAL0).clamp(0, w.K - 1)
+
+    for n, w in ew.items():
+        es = StratifiedEvalSet(w, n_per=a.eval_per_stratum, seed=a.eval_seed,
+                               max_draws=getattr(a, "eval_max_draws", 400), legacy_early_stop=legacy)
+        res = {k: [] for k in ("true", "corrupt", "follow", "pad", "trunc", "strat")}
+        for b, st in es.batches(batch, device):
+            ids, ans, cue = b["input_ids"], b["answer"], b["ans_cue"]
+            ar = torch.arange(ids.shape[0], device=device)
+            apos = cue + 1
+            wrong = ((ans.cpu() + 1 + torch.randint(0, w.K - 1, ans.shape, generator=gen)) % w.K).to(device)
+            x_c = ids.clone(); x_c[ar, apos] = w.VAL0 + wrong
+            x_p = ids.clone(); x_p[ar, apos] = w.PAD
+            p_t, p_c, p_p = cue_pred(w, ids, cue), cue_pred(w, x_c, cue), cue_pred(w, x_p, cue)
+            x_tr = w.model_input(ids, cue)
+            p_tr = cue_pred(w, x_tr, cue.clamp(max=x_tr.shape[1] - 1))
+            res["true"].append((p_t == ans).cpu()); res["corrupt"].append((p_c == ans).cpu())
+            res["follow"].append((p_c == wrong).cpu()); res["pad"].append((p_p == ans).cpu())
+            res["trunc"].append((p_tr == ans).cpu()); res["strat"].append(st.cpu())
+        r = {k: torch.cat(v) for k, v in res.items()}
+        for i, nm in enumerate(["all"] + es.names):
+            m = torch.ones_like(r["strat"], dtype=torch.bool) if nm == "all" else (r["strat"] == i - 1)
+            cnt = int(m.sum())
+            if cnt == 0:
+                continue
+            row = {"ckpt": os.path.basename(path), "arm": arm, "harness": "pre-v8" if legacy else HARNESS_VERSION,
+                   "seed": state.get("seed"), "step": state.get("step"), "eval_vars": n, "stratum": nm,
+                   "n": cnt, "copy_baseline": (round(float(np.nanmean(list(es.copy_baseline.values()))), 4)
+                                               if nm == "all" else round(es.copy_baseline[nm], 4)),
+                   "chance": round(es.chance, 4), "causal_probe_dlogit": pr["max_dlogit"]}
+            for key in ("true", "corrupt", "follow", "pad", "trunc"):
+                k = int(r[key][m].sum())
+                lo, hi = wilson_interval(k, cnt)
+                col = "follow_corrupt" if key == "follow" else f"acc_{key}"
+                row[col] = round(k / cnt, 4)
+                row[f"{col}_wilson_lo"] = round(lo, 4)
+                row[f"{col}_wilson_hi"] = round(hi, 4)
+            rows.append(row)
+            print(f"  N={n:<3d} {nm:9s} n={cnt:<5d} true {row['acc_true']:.3f}  corrupt {row['acc_corrupt']:.3f}"
+                  f"  follows-corrupt {row['follow_corrupt']:.3f}  pad {row['acc_pad']:.3f}"
+                  f"  trunc {row['acc_trunc']:.3f}  (copy {row['copy_baseline']:.2f})", flush=True)
+    return rows
+
+
+def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
+    """results_<task>.md: per arm, the FINAL eval of every run, one row per
+    (variant, lr, seed) -- never pooled across seeds -- with each stratum's
+    accuracy and Wilson 95% interval, the copy baseline above it, and the
+    examples seen. Reads logs/eval_<task>_*.csv as strings."""
+    d = pathlib.Path(log_dir)
+    files = sorted(d.glob(f"eval_{task}_*.csv"))
+    if not files:
+        return None
+    final = {}
+    for f in files:
+        with open(f, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("harness") != HARNESS_VERSION:
+                    continue
+                run = (f.stem[len("eval_"):],)
+                key = run + (r["eval_vars"], r["n_loops"], r["metric"], r["stratum"])
+                if key not in final or int(r["step"]) >= int(final[key]["step"]):
+                    final[key] = r
+    by_arm: Dict[str, list] = {}
+    for key, r in final.items():
+        by_arm.setdefault(r["arm"], []).append((key, r))
+    lines = [f"# Results ({task}, harness {HARNESS_VERSION})", "",
+             "Final evaluation of every run. One row per run (variant x lr x seed); seeds are never "
+             "pooled. Cells: accuracy [Wilson 95%]. The `copy` row is the per-stratum copy-the-"
+             "observed-value baseline (the floor; chance is 1/K).", ""]
+    for arm in sorted(by_arm):
+        items = by_arm[arm]
+        groups = sorted({(k[1], k[2], k[3]) for k, _ in items})
+        lines += [f"## {arm}", ""]
+        for ev, nl, metric in groups:
+            sel = [(k, r) for k, r in items if (k[1], k[2], k[3]) == (ev, nl, metric)]
+            strata = list(dict.fromkeys(r["stratum"] for _, r in sel))
+            runs = sorted({k[0] for k, _ in sel})
+            lines += [f"**{metric}**" + (f", eval N={ev}" if ev else "") + (f", loops={nl}" if nl else ""), "",
+                      "| run | lr | seed | step | examples | " + " | ".join(strata) + " |",
+                      "|---|---|---|---|---|" + "---|" * len(strata)]
+            if metric.startswith("answer"):
+                cb = {r["stratum"]: r["copy_baseline"] for _, r in sel}
+                lines.append("| copy baseline | | | | | " + " | ".join(cb.get(s, "") for s in strata) + " |")
+            for run in runs:
+                rr = {r["stratum"]: r for k, r in sel if k[0] == run}
+                any_r = next(iter(rr.values()))
+                cells = [f"{float(rr[s]['acc']):.3f} [{float(rr[s]['wilson_lo']):.3f}, {float(rr[s]['wilson_hi']):.3f}]"
+                         f" n={rr[s]['n']}" if s in rr else "" for s in strata]
+                lines.append(f"| {run} | {any_r['lr']} | {any_r['seed']} | {any_r['step']} | "
+                             f"{any_r['examples_seen']} | " + " | ".join(cells) + " |")
+            lines.append("")
+    summ = d / f"summary_{task}.json"
+    if summ.exists():
+        with contextlib.suppress(Exception):
+            res = json.loads(summ.read_text())
+            lines += ["## Run outcomes", "", "| run | exit | steps | examples | copy gate | CoT valid | steps to target |",
+                      "|---|---|---|---|---|---|---|"]
+            for r in res:
+                if r.get("harness") not in (HARNESS_VERSION, None):
+                    continue
+                lines.append(f"| {r.get('tag', r['arm'])} | {r.get('exit')} | {r.get('steps_done')} | "
+                             f"{r.get('examples_seen')} | {r.get('gate_copy', '')} {r.get('gate_copy_detail', '')} | "
+                             f"{r.get('cot_valid', '')} | {r.get('steps_to_target', '')} |")
+            lines.append("")
+    out = d / f"results_{task}.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return out
 
 
 if __name__ == "__main__":

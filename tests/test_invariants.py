@@ -49,8 +49,10 @@ def test_shapes_and_finiteness(m, cfg):
     V = cfg.backbone.vocab_size
     record("A", "A1_logits_shape", tuple(out["logits"].shape) == (B, T, V),
            str(tuple(out["logits"].shape)), f"({B}, {T}, {V})")
-    record("A", "A2_slots_shape", tuple(out["slots"].shape) == (B, cfg.workspace.n_slots, cfg.backbone.d_model),
-           str(tuple(out["slots"].shape)), f"({B}, {cfg.workspace.n_slots}, {cfg.backbone.d_model})")
+    # v8: the causal workspace keeps one slot state PER POSITION
+    record("A", "A2_slots_shape", tuple(out["slots"].shape) == (B, T, cfg.workspace.n_slots, cfg.backbone.d_model),
+           str(tuple(out["slots"].shape)), f"({B}, {T}, {cfg.workspace.n_slots}, {cfg.backbone.d_model})",
+           "per-position slot states (causal workspace)")
     record("A", "A3_adjacency_shape",
            tuple(out["causal"]["A_soft"].shape) == (B, cfg.causal.n_vars, cfg.causal.n_vars),
            str(tuple(out["causal"]["A_soft"].shape)), f"({B}, {cfg.causal.n_vars}, {cfg.causal.n_vars})")
@@ -266,8 +268,9 @@ def test_workspace(m, cfg):
         slots = ws.init_slots(2, tok.device, tok.dtype)
         with torch.no_grad():
             s2, attn = ws.write(slots, tok)
-        record("E", f"E1_slot_count_independent_of_T{T}", s2.shape[1] == cfg.workspace.n_slots,
-               s2.shape[1], cfg.workspace.n_slots, "capacity does not grow with input length")
+        record("E", f"E1_slot_count_independent_of_T{T}", s2.shape[-2] == cfg.workspace.n_slots,
+               s2.shape[-2], cfg.workspace.n_slots,
+               "capacity per position does not grow with input length (state is (B,T,S,D))")
         err = float((attn.sum(dim=2) - 1).abs().max())
         record("E", f"E2_competition_normalised_over_slots_T{T}", err < 1e-5, f"{err:.3e}", "< 1e-5",
                "softmax runs over the slot axis: tokens compete for a fixed budget")
@@ -286,14 +289,62 @@ def test_workspace(m, cfg):
     with torch.no_grad():
         o_a, _ = ws.write(s0.clone(), tok)
         o_b, _ = ws.write(s0[:, perm].clone(), tok)
-    err = float((o_b - o_a[:, perm]).abs().max())
+    err = float((o_b - o_a[:, :, perm]).abs().max())
     record("E", "E4_slot_update_permutation_equivariant", err < 1e-5, f"{err:.3e}", "< 1e-5",
            "slots carry no positional identity; only the learned mu does")
 
     # the broadcast gate exists and starts closed
-    g = float(torch.sigmoid(ws.bcast_gate).mean())
+    g = float(torch.sigmoid(ws.bcast_gate.detach()).mean())
     record("E", "E5_broadcast_gate_starts_closed", g < 0.2, round(g, 4), "< 0.2",
            "broadcast is reported to amplify internal noise; the model must pay to open it")
+
+    # v8: the prefix-cumulative write equals the explicit per-prefix formula
+    import copy as _copy
+    tok = torch.randn(2, 12, D)
+    s0 = ws.init_slots(2, tok.device, tok.dtype)
+    with torch.no_grad():
+        st, w = ws.write(s0, tok)
+        h = ws.norm_in(tok)
+        v = ws._split(ws.v_in(h))
+        worst = 0.0
+        for t in range(12):
+            wt = w[:, :, :, :t + 1].float()
+            num = torch.einsum("bhsj,bhjd->bhsd", wt, v[:, :, :t + 1].float())
+            upd = (num / (wt.sum(-1, keepdim=True) + 1e-8)).permute(0, 2, 1, 3).reshape(2, -1, D)
+            ref = s0 + upd
+            ref = ref + ws.write_mlp(ref)
+            worst = max(worst, float((ref - st[:, t]).abs().max()))
+    record("E", "E6_cumulative_write_matches_prefix_formula", worst < 1e-5, f"{worst:.3e}", "< 1e-5",
+           "slots_t = cumsum(w v) / cumsum(w) over tokens <= t, then write_mlp")
+    # the non-causal module survives for encoder-style use, and decoders refuse it
+    from carma.config import WorkspaceConfig
+    wc = _copy.deepcopy(cfg.workspace); wc.causal = False
+    enc = GlobalWorkspace(D, wc)                      # encoder-style: allowed
+    refused = False
+    try:
+        GlobalWorkspace(D, wc, decoder=True)
+    except ValueError:
+        refused = True
+    record("E", "E7_noncausal_module_gated_off_for_decoders", refused and enc.gru is not None,
+           f"encoder build ok, decoder build {'refused' if refused else 'ALLOWED'}", "refused",
+           "only the audit of pre-v8 checkpoints may pass allow_noncausal_legacy")
+    # the folded broadcast equals projecting every (t, s) state directly
+    st4 = torch.randn(2, 12, cfg.workspace.n_slots, D)
+    tk = torch.randn(2, 12, D)
+    with torch.no_grad():
+        got = ws.broadcast(tk, st4)
+        H_, dh_ = ws.n_heads, ws.d_head
+        qh = ws.q_tok(ws.norm_bcast(tk)).view(2, 12, H_, dh_)
+        kh = ws.k_slots(st4).view(2, 12, -1, H_, dh_)
+        vh = ws.v_slots(st4).view(2, 12, -1, H_, dh_)
+        a_ = torch.softmax(torch.einsum("bthd,btshd->bths", qh, kh) * ws.scale, -1)
+        ref = torch.sigmoid(ws.bcast_gate) * ws.out_proj(torch.einsum("bths,btshd->bthd", a_, vh).reshape(2, 12, D))
+    err = float((got - ref).abs().max())
+    record("E", "E9_folded_broadcast_equals_direct", err < 1e-5, f"{err:.3e}", "< 1e-5",
+           "Wk/Wv folded around the slot mix: O(T D^2) instead of O(T S D^2), same function")
+    record("E", "E8_gru_and_iterations_absent_in_causal_mode", ws.gru is None,
+           f"gru={'absent' if ws.gru is None else 'present'}", "absent",
+           "one write iteration, position-independent queries (see carma/workspace.py)")
 
 
 def test_memory(cfg):
@@ -525,13 +576,11 @@ def test_compute_decoupling(cfg):
     ts = {}
     for R in (1, cfg.reasoning.r_max):
         with torch.no_grad():
-            m(ids, n_steps=R)                      # warm-up, not timed
-            times = []
-            for _ in range(5):
-                t0 = time.perf_counter()
+            m(ids, n_steps=R)
+            t0 = time.time()
+            for _ in range(3):
                 m(ids, n_steps=R)
-                times.append(time.perf_counter() - t0)
-            ts[R] = min(times)
+            ts[R] = (time.time() - t0) / 3
     record("J", "J3_walltime_grows_with_depth", ts[cfg.reasoning.r_max] > ts[1],
            f"{ts[1]*1000:.0f} ms -> {ts[cfg.reasoning.r_max]*1000:.0f} ms", "increasing")
 
@@ -564,7 +613,7 @@ def test_depth_extrapolation_and_init(cfg):
         o3 = m2(ids, n_steps=R3)
     codes = m2.loop_embed(torch.arange(R3))
     distinct = torch.unique(codes, dim=0).shape[0]
-    record("K", "K2_sinusoidal_runs_past_r_max", o3["n_steps_executed"] == R3 and o3["halt_lambda"].shape[1] == R3
+    record("K", "K2_sinusoidal_runs_past_r_max", o3["n_steps_executed"] == R3 and o3["halt_lambda"].shape[-1] == R3
            and torch.isfinite(o3["logits"]).all() and distinct == R3,
            f"ran {o3['n_steps_executed']} loops, {distinct} distinct loop codes", f"{R3} and {R3}",
            "the 2R / 3R evaluations need every loop index defined and distinguishable")
@@ -583,6 +632,133 @@ def test_depth_extrapolation_and_init(cfg):
            abs(m3.res_scale - want) < 1e-9 and abs(got - want) / want < 0.05 and p0 == p3,
            f"res_scale {m3.res_scale:.4f}, measured {got:.4f}, params {p3:,}", f"{want:.4f}, params {p0:,}",
            "the override changes the init scale and nothing else")
+
+    # v8: init_out="zero" zeroes exactly the residual output projections
+    c4 = copy.deepcopy(cfg)
+    c4.backbone = BackboneConfig(**{**asdict(c4.backbone), "d_head": None, "init_out": "zero"})
+    torch.manual_seed(0)
+    m4 = CarmaModel(c4)
+    outs = [getattr(mod, nm).weight for mod in m4.modules() for nm in ("wo", "w2", "out_proj")
+            if isinstance(getattr(mod, nm, None), torch.nn.Linear)]
+    nz = sum(int(w.abs().sum() != 0) for w in outs)
+    o4 = m4(ids, n_steps=2, collect_step_logits=True)
+    m4.loss(o4, ids)["total"].backward()
+    gw = sum(int(w.grad is not None and w.grad.abs().sum() > 0) for w in outs)
+    record("K", "K4_zero_init_out_projections", nz == 0 and gw > 0 and bool(torch.isfinite(o4["logits"]).all()),
+           f"{nz} of {len(outs)} non-zero at init; {gw} receive gradient", f"0 of {len(outs)}; > 0",
+           "--out-init zero: every residual branch starts at exactly 0 and is still trainable")
+
+
+def test_causality_all_arms():
+    """Section L (v8). For EVERY arm of train.py, on the toy task (full sequence
+    INCLUDING the answer token, and the gold chain for CoT) and on maze: replace
+    every token after position p by random tokens and require the logits at
+    positions <= p -- and, for per-position halting, p_halt -- to change by
+    exactly 0.0 in fp32, for every p. Parameters are noise-perturbed first so
+    zero-initialised branches cannot hide a leak. Negative controls rebuild the
+    pre-v8 non-causal arms and require the same probe to DETECT them; the suite
+    fails if any arm is non-causal or any control goes undetected."""
+    print("\nL. causality of every arm (perturb tokens > p; logits at <= p must move by exactly 0.0)")
+    import copy as _copy
+    import numpy as _np
+    import train as T
+    args = T.build_parser().parse_args(["--task", "toy", "--preset", "tiny"])
+    T.apply_smoke_defaults(args)
+    args.harness_version = T.HARNESS_VERSION
+    cpu = torch.device("cpu")
+
+    def make_world(task, arm, a):
+        if task == "toy":
+            return T.SCMWorld(a.toy_vars, a.toy_values, a.toy_max_edges,
+                              vocab_vars=max([a.toy_vars] + list(a.eval_vars)), cot=(arm == "dense_cot"))
+        return T.build_task(task, a)
+
+    def probe(task, arm, a, legacy=False):
+        torch.manual_seed(0)
+        a = _copy.copy(a); a.task = task
+        if legacy:
+            a.harness_version = "v7"
+        world = make_world(task, arm, a)
+        cfg = T.build_config(a, world, max_seq_len=world.seq_len)
+        model, _ = T.build_model(arm, cfg, a, cpu, legacy=legacy)
+        iv = (T.InterventionEncoder(cfg.causal.n_vars, a.toy_values, cfg.causal.d_var)
+              if (arm == "grounded" and task == "toy") else None)
+        T_ = world.seq_len
+        return T.causality_probe(model, arm, world, task, cfg, a, iv, n=3, seed=1,
+                                 positions=list(range(T_ - 1)))
+
+    n_arms = 0
+    sparse_rows = []
+    for task in ("toy", "maze"):
+        for arm in T.ARMS:
+            pr = probe(task, arm, args)
+            n_arms += 1
+            record("L", f"L1_{task}_{arm}", pr["causal"],
+                   f"max|dlogit| {pr['max_dlogit']:.1e}, max|dp_halt| {pr['max_dhalt']:.1e} over p=0..{pr['seq_len']-2}",
+                   "0.0 and 0.0", "fp32, noise-perturbed weights" + (", MoE exact path" if pr["has_moe"] else ""))
+            if pr["has_moe"]:
+                sparse_rows.append((task, arm, pr["max_dlogit_sparse_moe"]))
+
+    # the sparse expert path used in training: kernel rounding only, bounded
+    worst = max((v for _, _, v in sparse_rows), default=0.0)
+    n_nz = sum(v > 0 for _, _, v in sparse_rows)
+    record("L", "L6_sparse_moe_path_rounding_bounded", worst < 1e-4,
+           f"max {worst:.1e}; nonzero in {n_nz} of {len(sparse_rows)} MoE arm-task pairs", "< 1e-4",
+           "NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise")
+
+    # negative controls: the probe must catch the pre-v8 leak
+    for arm in ("dense_workspace", "grounded", "looped_untied"):
+        pr = probe("toy", arm, args, legacy=True)
+        record("L", f"L2_detects_legacy_leak_{arm}", pr["max_dlogit"] > 0.0,
+               f"max|dlogit| {pr['max_dlogit']:.3e}", "> 0 (leak detected)",
+               "pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy")
+
+    # the pre-training guard is a hard error on a procedural task
+    import tempfile
+    a_m = _copy.copy(args); a_m.task = "maze"
+    a_m.ckpt_dir = tempfile.mkdtemp(); a_m.log_dir = tempfile.mkdtemp()
+    orig = T.build_model
+
+    def leaky(arm, cfg, a_, device, legacy=None):
+        c = _copy.deepcopy(cfg); c.workspace.causal = False
+        return orig(arm, c, a_, device, legacy=True)
+    T.build_model = leaky
+    refused, msg = False, ""
+    try:
+        T.run_one(a_m, "dense_workspace", 0, cpu)
+    except SystemExit as e:
+        refused, msg = True, str(e)[:70]
+    finally:
+        T.build_model = orig
+    record("L", "L3_guard_refuses_noncausal_maze_run", refused, msg or "trained anyway", "SystemExit",
+           "hard error before the first step, not a warning")
+
+    # the answer token is never in the toy model input
+    ok_all, detail = True, []
+    for cot in (False, True):
+        w = T.SCMWorld(12, 5, 24, cot=cot)
+        b = w.sample(_np.random.default_rng(3), 256)
+        x = w.model_input(b["input_ids"], b["ans_cue"])
+        try:
+            w.assert_answer_absent(x, b["ans_cue"])
+            ok = True
+        except AssertionError:
+            ok = False
+        if not cot:
+            ok = ok and x.shape[1] == w.ans_pos            # input ends at the cue
+        ok_all &= ok
+        detail.append(f"{'cot' if cot else 'plain'}: len {x.shape[1]}{' (=ans_pos)' if not cot else ''}")
+    record("L", "L4_answer_token_never_in_toy_input", ok_all, "; ".join(detail), "absent",
+           "inputs are truncated at the ANS cue (CoT: blanked after each example's own cue)")
+
+    # eval hygiene: hop3plus reaches the 200 floor at N=12 (it did not under v7)
+    w12 = T.SCMWorld(12, 5, 24)
+    es = T.StratifiedEvalSet(w12, n_per=200, seed=12345)
+    es_old = T.StratifiedEvalSet(w12, n_per=200, seed=12345, max_draws=400, legacy_early_stop=True)
+    record("L", "L5_hop3plus_reaches_200_at_N12", es.counts["hop3plus"] >= 200,
+           f"v8 {es.counts['hop3plus']} ({es.draws:,} draws); v7 rule {es_old.counts['hop3plus']} "
+           f"({es_old.draws:,} draws)", ">= 200",
+           "v7 stopped at the first batch with no example of an under-filled stratum")
 
 
 # ===========================================================================
@@ -605,6 +781,7 @@ def main():
     test_gradients(cfg)
     test_compute_decoupling(cfg)
     test_depth_extrapolation_and_init(cfg)
+    test_causality_all_arms()
 
     n_pass = sum(r["pass"] for r in RESULTS)
     print(f"\n{'='*70}\n{n_pass}/{len(RESULTS)} checks passed")
@@ -620,7 +797,9 @@ def main():
               "C": "Halting distribution", "D": "Causal engine",
               "E": "Global workspace", "F": "Episodic memory",
               "G": "Mixture of experts", "H": "World model",
-              "I": "Gradient flow", "J": "Compute/parameter decoupling"}
+              "I": "Gradient flow", "J": "Compute/parameter decoupling",
+              "K": "Depth extrapolation and initialisation",
+              "L": "Causality of every arm (v8)"}
     lines = ["# CARMA structural verification", "",
              f"`{cfg.name}` | torch {torch.__version__} | {meta['timestamp']}", "",
              f"**{n_pass} of {len(RESULTS)} checks passed.**", "",
