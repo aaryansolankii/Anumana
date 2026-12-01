@@ -1,0 +1,3 @@
+
+---stderr---
+[identifiability] dense_cot with --hide-order: the oracle chain lists the affected variables in TRUE topological order, which the relabelled tokens do not determine, so the chain targets (not the answer) are unidentifiable. Refusing to train; drop --hide-order for the CoT arm or pass --allow-unidentifiable.

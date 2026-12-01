@@ -1,369 +1,391 @@
 device=cpu task=maze arms=['grounded', 'ablated', 'dense_params', 'dense_flops', 'dense_cot', 'dense_workspace', 'looped_stripped', 'looped_untied', 'looped_clean', 'dense_perceiver', 'dense_registers'] seeds=[0] bf16=False compile=False attn=sdpa
   [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_grounded_seed0 | params 434,268 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
-       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'grounded', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.1517  tok 0.0000 exact 0.0000  12 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.1517  tok 0.0000 exact 0.0000  5 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 3.2021  tok 0.0000 exact 0.0000  54 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 3.2021  tok 0.0000 exact 0.0000  19 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 2.0132  tok 0.0000 exact 0.0000  45 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_grounded_seed0_latest.pt
+  step      9/10  ex 20  loss 2.0132  tok 0.0000 exact 0.0000  19 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_grounded_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] grounded: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_grounded_seed0 from step 10 (720 tokens)
 [run] maze_grounded_seed0 | params 434,268 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
-       arm definition: {'arm': 'grounded', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'grounded', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': True, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 2.4613  tok 0.0000 exact 0.0000  12 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 2.4613  tok 0.0000 exact 0.0000  5 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 2.9631  tok 0.1111 exact 0.0000  54 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 2.9631  tok 0.1111 exact 0.0000  23 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 1.9866  tok 0.0000 exact 0.0000  45 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_grounded_seed0_latest.pt
+  step     19/20  ex 40  loss 1.9866  tok 0.0000 exact 0.0000  14 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_grounded_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] ablated: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_ablated_seed0 | params 415,067 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
-       arm definition: {'arm': 'ablated', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'ablated', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 3.5260  tok 0.0909 exact 0.0000  104 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 3.5260  tok 0.0909 exact 0.0000  29 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 2.7087  tok 0.0000 exact 0.0000  375 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 2.7087  tok 0.0000 exact 0.0000  116 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 2.5198  tok 0.3333 exact 0.0000  304 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_ablated_seed0_latest.pt
+  step      9/10  ex 20  loss 2.5198  tok 0.3333 exact 0.0000  120 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_ablated_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] ablated: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_ablated_seed0 from step 10 (720 tokens)
 [run] maze_ablated_seed0 | params 415,067 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
-       arm definition: {'arm': 'ablated', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'ablated', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': True, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 2.3910  tok 0.0000 exact 0.0000  113 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 2.3910  tok 0.0000 exact 0.0000  36 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 2.1817  tok 0.3333 exact 0.0000  357 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 2.1817  tok 0.3333 exact 0.0000  51 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 1.8422  tok 0.5000 exact 0.0000  285 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_ablated_seed0_latest.pt
+  step     19/20  ex 40  loss 1.8422  tok 0.5000 exact 0.0000  87 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_ablated_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_params: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_params_seed0 | params 450,304 | residual init param_depth: n_res 7 scale 0.267 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_params', 'harness': 'v8', 'dense_layers': 7, 'dense_params': 450304, 'dense_gflops': 0.051576832, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'params', 'dense_layers_auto': 7, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 7, 'res_scale': 0.2672612419124244, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_params', 'harness': 'v9', 'dense_layers': 7, 'dense_params': 450304, 'dense_gflops': 0.051576832, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'params', 'dense_layers_auto': 7, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 7, 'res_scale': 0.2672612419124244, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.9880  tok 0.0909 exact 0.0000  210 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.9880  tok 0.0909 exact 0.0000  91 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.1262  tok 0.2857 exact 0.0000  708 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.1262  tok 0.2857 exact 0.0000  279 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.1182  tok 0.1667 exact 0.0000  594 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_params_seed0_latest.pt
+  step      9/10  ex 20  loss 1.1182  tok 0.1667 exact 0.0000  235 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_params_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_params: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_params_seed0 from step 10 (720 tokens)
 [run] maze_dense_params_seed0 | params 450,304 | residual init param_depth: n_res 7 scale 0.267 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_params', 'harness': 'v8', 'dense_layers': 7, 'dense_params': 450304, 'dense_gflops': 0.051576832, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'params', 'dense_layers_auto': 7, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 7, 'res_scale': 0.2672612419124244, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_params', 'harness': 'v9', 'dense_layers': 7, 'dense_params': 450304, 'dense_gflops': 0.051576832, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'params', 'dense_layers_auto': 7, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 7, 'res_scale': 0.2672612419124244, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.0830  tok 0.0000 exact 0.0000  230 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.0830  tok 0.0000 exact 0.0000  28 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 1.0198  tok 0.2222 exact 0.0000  675 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 1.0198  tok 0.2222 exact 0.0000  186 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8992  tok 0.0000 exact 0.0000  598 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_params_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8992  tok 0.0000 exact 0.0000  171 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_params_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_flops_seed0 | params 924,608 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_flops', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.6485  tok 0.0909 exact 0.0000  107 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.6485  tok 0.0909 exact 0.0000  40 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.0730  tok 0.4286 exact 0.0000  340 tok/s
-      [eval] all:0.066  len1-3:0.101  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.0730  tok 0.4286 exact 0.0000  152 tok/s
+      [eval] all:0.066 (oracle 1.00)  len1-3:0.101 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.0842  tok 0.1667 exact 0.0000  290 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_flops_seed0_latest.pt
+  step      9/10  ex 20  loss 1.0842  tok 0.1667 exact 0.0000  132 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_flops_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_flops_seed0 from step 10 (720 tokens)
 [run] maze_dense_flops_seed0 | params 924,608 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_flops', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_flops', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.0019  tok 0.1667 exact 0.0000  112 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.0019  tok 0.1667 exact 0.0000  40 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 0.9943  tok 0.2222 exact 0.0000  335 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 0.9943  tok 0.2222 exact 0.0000  122 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8827  tok 0.0000 exact 0.0000  306 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_flops_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8827  tok 0.0000 exact 0.0000  84 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_flops_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_cot: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_cot_seed0 | params 924,608 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_cot', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_cot', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.6485  tok 0.0909 exact 0.0000  118 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.6485  tok 0.0909 exact 0.0000  42 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.0730  tok 0.4286 exact 0.0000  311 tok/s
-      [eval] all:0.066  len1-3:0.101  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.0730  tok 0.4286 exact 0.0000  159 tok/s
+      [eval] all:0.066 (oracle 1.00)  len1-3:0.101 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.0842  tok 0.1667 exact 0.0000  297 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_cot_seed0_latest.pt
+  step      9/10  ex 20  loss 1.0842  tok 0.1667 exact 0.0000  124 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_cot_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_cot: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_cot_seed0 from step 10 (720 tokens)
 [run] maze_dense_cot_seed0 | params 924,608 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_cot', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_cot', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.0019  tok 0.1667 exact 0.0000  105 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.0019  tok 0.1667 exact 0.0000  32 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 0.9943  tok 0.2222 exact 0.0000  330 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 0.9943  tok 0.2222 exact 0.0000  116 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8827  tok 0.0000 exact 0.0000  287 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_cot_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8827  tok 0.0000 exact 0.0000  100 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_cot_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 1.4e-06 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_workspace_seed0 | params 970,496 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.7160  tok 0.0909 exact 0.0000  54 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.7160  tok 0.0909 exact 0.0000  22 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.1433  tok 0.4286 exact 0.0000  185 tok/s
-      [eval] all:0.074  len1-3:0.112  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.1433  tok 0.4286 exact 0.0000  67 tok/s
+      [eval] all:0.074 (oracle 1.00)  len1-3:0.112 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.0960  tok 0.2500 exact 0.0000  156 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_workspace_seed0_latest.pt
+  step      9/10  ex 20  loss 1.0960  tok 0.2500 exact 0.0000  64 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_workspace_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_workspace: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 1.4e-06 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_workspace_seed0 from step 10 (720 tokens)
 [run] maze_dense_workspace_seed0 | params 970,496 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_workspace', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06}
-      [eval] all:0.074  len1-3:0.112  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_workspace', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'competition', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.074 (oracle 1.00)  len1-3:0.112 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.0550  tok 0.1667 exact 0.0000  51 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.0550  tok 0.1667 exact 0.0000  21 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 1.0181  tok 0.2222 exact 0.0000  182 tok/s
-      [eval] all:0.051  len1-3:0.077  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 1.0181  tok 0.2222 exact 0.0000  72 tok/s
+      [eval] all:0.051 (oracle 1.00)  len1-3:0.077 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8829  tok 0.0000 exact 0.0000  158 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_workspace_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8829  tok 0.0000 exact 0.0000  51 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_workspace_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] looped_stripped: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_looped_stripped_seed0 | params 319,515 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
-       arm definition: {'arm': 'looped_stripped', 'harness': 'v8', 'causal_enabled': False, 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_stripped', 'harness': 'v9', 'causal_enabled': False, 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 3.7350  tok 0.0909 exact 0.0000  248 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 3.7350  tok 0.0909 exact 0.0000  28 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 2.3208  tok 0.0000 exact 0.0000  651 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 2.3208  tok 0.0000 exact 0.0000  329 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.9999  tok 0.3333 exact 0.0000  600 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_looped_stripped_seed0_latest.pt
+  step      9/10  ex 20  loss 1.9999  tok 0.3333 exact 0.0000  293 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_looped_stripped_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] looped_stripped: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_looped_stripped_seed0 from step 10 (720 tokens)
 [run] maze_looped_stripped_seed0 | params 319,515 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
-       arm definition: {'arm': 'looped_stripped', 'harness': 'v8', 'causal_enabled': False, 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
-      [eval] all:0.051  len1-3:0.077  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_stripped', 'harness': 'v9', 'causal_enabled': False, 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.051 (oracle 1.00)  len1-3:0.077 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.9062  tok 0.0000 exact 0.0000  225 tok/s
-      [eval] all:0.008  len1-3:0.012  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.9062  tok 0.0000 exact 0.0000  107 tok/s
+      [eval] all:0.008 (oracle 1.00)  len1-3:0.012 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 2.1765  tok 0.2222 exact 0.0000  627 tok/s
-      [eval] all:0.008  len1-3:0.012  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 2.1765  tok 0.2222 exact 0.0000  327 tok/s
+      [eval] all:0.008 (oracle 1.00)  len1-3:0.012 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 1.6995  tok 0.0000 exact 0.0000  621 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_looped_stripped_seed0_latest.pt
+  step     19/20  ex 40  loss 1.6995  tok 0.0000 exact 0.0000  252 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_looped_stripped_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] looped_untied: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_looped_untied_seed0 | params 547,035 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
-       arm definition: {'arm': 'looped_untied', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': False, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_untied', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': False, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 3.4783  tok 0.0909 exact 0.0000  126 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 3.4783  tok 0.0909 exact 0.0000  50 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 2.7911  tok 0.1429 exact 0.0000  358 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 2.7911  tok 0.1429 exact 0.0000  179 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 2.0885  tok 0.2500 exact 0.0000  296 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_looped_untied_seed0_latest.pt
+  step      9/10  ex 20  loss 2.0885  tok 0.2500 exact 0.0000  156 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_looped_untied_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] looped_untied: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_looped_untied_seed0 from step 10 (720 tokens)
 [run] maze_looped_untied_seed0 | params 547,035 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
-       arm definition: {'arm': 'looped_untied', 'harness': 'v8', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': False, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_untied', 'harness': 'v9', 'n_slots': 8, 'workspace_causal': True, 'causal_enabled': False, 'weight_tied': False, 'workspace': True, 'moe': True, 'pondernet': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 2.3346  tok 0.3333 exact 0.0000  117 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 2.3346  tok 0.3333 exact 0.0000  58 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 2.6783  tok 0.1111 exact 0.0000  340 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 2.6783  tok 0.1111 exact 0.0000  185 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 2.1858  tok 0.0000 exact 0.0000  299 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_looped_untied_seed0_latest.pt
+  step     19/20  ex 40  loss 2.1858  tok 0.0000 exact 0.0000  143 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_looped_untied_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_looped_clean_seed0 | params 215,360 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 0->10 | batch 2
-       arm definition: {'arm': 'looped_clean', 'harness': 'v8', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_clean', 'harness': 'v9', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 2.6713  tok 0.0000 exact 0.0000  cos 0.5037  309 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 2.6713  tok 0.0000 exact 0.0000  cos 0.5037  133 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.2321  tok 0.0000 exact 0.0000  cos 0.6977  998 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.2321  tok 0.0000 exact 0.0000  cos 0.6977  452 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.2184  tok 0.0833 exact 0.0000  cos 0.6549  820 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_looped_clean_seed0_latest.pt
+  step      9/10  ex 20  loss 1.2184  tok 0.0833 exact 0.0000  cos 0.6549  401 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_looped_clean_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_looped_clean_seed0 from step 10 (720 tokens)
 [run] maze_looped_clean_seed0 | params 215,360 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | loop-embed learned | steps 10->20 | batch 2
-       arm definition: {'arm': 'looped_clean', 'harness': 'v8', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': ''}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'looped_clean', 'harness': 'v9', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.1030  tok 0.0000 exact 0.0000  cos 0.6182  317 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.1030  tok 0.0000 exact 0.0000  cos 0.6182  135 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 1.1203  tok 0.2222 exact 0.0000  cos 0.5063  1018 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 1.1203  tok 0.2222 exact 0.0000  cos 0.5063  454 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.9474  tok 0.0000 exact 0.0000  cos 0.4683  818 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_looped_clean_seed0_latest.pt
+  step     19/20  ex 40  loss 0.9474  tok 0.0000 exact 0.0000  cos 0.4683  454 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_looped_clean_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_perceiver: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 1.4e-06 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_perceiver_seed0 | params 970,496 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_perceiver', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'perceiver', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_perceiver', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'perceiver', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.7160  tok 0.0909 exact 0.0000  44 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.7160  tok 0.0909 exact 0.0000  21 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.1446  tok 0.4286 exact 0.0000  163 tok/s
-      [eval] all:0.074  len1-3:0.112  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.1446  tok 0.4286 exact 0.0000  75 tok/s
+      [eval] all:0.074 (oracle 1.00)  len1-3:0.112 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.1008  tok 0.2500 exact 0.0000  141 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_perceiver_seed0_latest.pt
+  step      9/10  ex 20  loss 1.1008  tok 0.2500 exact 0.0000  72 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_perceiver_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_perceiver: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 1.4e-06 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_perceiver_seed0 from step 10 (720 tokens)
 [run] maze_dense_perceiver_seed0 | params 970,496 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_perceiver', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'perceiver', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06}
-      [eval] all:0.074  len1-3:0.112  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_perceiver', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'workspace_every': 2, 'n_slots': 8, 'write_mode': 'perceiver', 'workspace_causal': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 1.430511474609375e-06, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.074 (oracle 1.00)  len1-3:0.112 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 1.0550  tok 0.1667 exact 0.0000  44 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 1.0550  tok 0.1667 exact 0.0000  20 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 1.0182  tok 0.2222 exact 0.0000  155 tok/s
-      [eval] all:0.051  len1-3:0.077  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 1.0182  tok 0.2222 exact 0.0000  71 tok/s
+      [eval] all:0.051 (oracle 1.00)  len1-3:0.077 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8823  tok 0.0000 exact 0.0000  139 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_perceiver_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8823  tok 0.0000 exact 0.0000  54 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_perceiver_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
   [causal] dense_registers: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
 [run] maze_dense_registers_seed0 | params 925,120 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 0->10 | batch 2
-       arm definition: {'arm': 'dense_registers', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'n_registers': 8, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_registers', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'n_registers': 8, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000)
-  step      0/10  ex 2  loss 4.9295  tok 0.0909 exact 0.0000  81 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      0/10  ex 2  loss 4.9295  tok 0.0909 exact 0.0000  44 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000)
-  step      5/10  ex 12  loss 1.0546  tok 0.2857 exact 0.0000  293 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step      5/10  ex 12  loss 1.0546  tok 0.2857 exact 0.0000  143 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000)
-  step      9/10  ex 20  loss 1.1044  tok 0.2500 exact 0.0000  249 tok/s
-  [ckpt] step 10 -> fin_ck_maze\maze_dense_registers_seed0_latest.pt
+  step      9/10  ex 20  loss 1.1044  tok 0.2500 exact 0.0000  129 tok/s
+  [ckpt] step 10 -> sm_ck_maze\maze_dense_registers_seed0_latest.pt
   [smoke] resuming to continue 10 -> 20
   [causal] dense_registers: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
   [eval] fixed maze set: 256 ex, strata {'len1-3': 169, 'len4-6': 74, 'len7-10': 13, 'len11plus': 0}
+  [oracle] maze ceiling of a prompt-only oracle: len1-3 1.000 (n=169)  len4-6 1.000 (n=74)  len7-10 1.000 (n=13)
   [converge] stop when train exact-match on 'len7-10' (19 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
 [resume] maze_dense_registers_seed0 from step 10 (720 tokens)
 [run] maze_dense_registers_seed0 | params 925,120 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | steps 10->20 | batch 2
-       arm definition: {'arm': 'dense_registers', 'harness': 'v8', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'n_registers': 8, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0}
-      [eval] all:0.051  len1-3:0.077  len4-6:0.000  len7-10:0.000
+       arm definition: {'arm': 'dense_registers', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 924608, 'dense_gflops': 0.103088128, 'carma_params': 434268, 'carma_gflops': 0.096157824, 'match_target': 'flops', 'dense_layers_auto': 14, 'n_registers': 8, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'oracle_ceiling': {'len1-3': 1.0, 'len4-6': 1.0, 'len7-10': 1.0}}
+      [eval] all:0.051 (oracle 1.00)  len1-3:0.077 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000)
-  step     10/20  ex 22  loss 0.9995  tok 0.1667 exact 0.0000  87 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     10/20  ex 22  loss 0.9995  tok 0.1667 exact 0.0000  39 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     15/20  ex 32  loss 1.0008  tok 0.2222 exact 0.0000  283 tok/s
-      [eval] all:0.000  len1-3:0.000  len4-6:0.000  len7-10:0.000
+  step     15/20  ex 32  loss 1.0008  tok 0.2222 exact 0.0000  133 tok/s
+      [eval] all:0.000 (oracle 1.00)  len1-3:0.000 (oracle 1.00)  len4-6:0.000 (oracle 1.00)  len7-10:0.000 (oracle 1.00)
       [converge] train exact-match len7-10 = 0.0000 (history 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-  step     19/20  ex 40  loss 0.8851  tok 0.0000 exact 0.0000  222 tok/s
-  [ckpt] step 20 -> fin_ck_maze\maze_dense_registers_seed0_latest.pt
+  step     19/20  ex 40  loss 0.8851  tok 0.0000 exact 0.0000  108 tok/s
+  [ckpt] step 20 -> sm_ck_maze\maze_dense_registers_seed0_latest.pt
   [converge] stopping at step 20: converged_flat
 
-wrote fin_log_maze\summary_maze.json
+wrote sm_log_maze\summary_maze.json
   grounded        lr 0.0003   seed 0  steps     10  examples          20  params      434,268  completed
   grounded        lr 0.0003   seed 0  steps     20  examples          40  params      434,268  converged_flat
   ablated         lr 0.0003   seed 0  steps     10  examples          20  params      415,067  completed
@@ -386,9 +408,9 @@ wrote fin_log_maze\summary_maze.json
   dense_perceiver lr 0.0003   seed 0  steps     20  examples          40  params      970,496  converged_flat
   dense_registers lr 0.0003   seed 0  steps     10  examples          20  params      925,120  completed
   dense_registers lr 0.0003   seed 0  steps     20  examples          40  params      925,120  converged_flat
-wrote fin_log_maze\results_maze.md
+wrote sm_log_maze\results_maze.md
 
 ---stderr---
-v8\carma\world_model.py:111: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+v9\carma\world_model.py:111: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
 Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
   "mean_std": float(std.mean()),

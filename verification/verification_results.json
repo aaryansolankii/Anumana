@@ -4,9 +4,9 @@
     "python": "3.11.17",
     "platform": "Windows-10-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 108,
-    "n_total": 108,
-    "timestamp": "2026-11-04 22:20:53"
+    "n_pass": 173,
+    "n_total": 173,
+    "timestamp": "2026-12-01 19:34:00"
   },
   "results": [
     {
@@ -597,7 +597,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "26 ms -> 89 ms",
+      "measured": "54 ms -> 181 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -645,7 +645,7 @@
       "group": "L",
       "id": "L1_toy_grounded",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -653,7 +653,7 @@
       "group": "L",
       "id": "L1_toy_ablated",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -661,7 +661,7 @@
       "group": "L",
       "id": "L1_toy_dense_params",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -669,7 +669,7 @@
       "group": "L",
       "id": "L1_toy_dense_flops",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -677,7 +677,7 @@
       "group": "L",
       "id": "L1_toy_dense_cot",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..40",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..46",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -685,7 +685,7 @@
       "group": "L",
       "id": "L1_toy_dense_workspace",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -693,7 +693,7 @@
       "group": "L",
       "id": "L1_toy_looped_stripped",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights"
     },
@@ -701,7 +701,7 @@
       "group": "L",
       "id": "L1_toy_looped_untied",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -709,7 +709,7 @@
       "group": "L",
       "id": "L1_toy_looped_clean",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights"
     },
@@ -717,7 +717,7 @@
       "group": "L",
       "id": "L1_toy_dense_perceiver",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -725,7 +725,7 @@
       "group": "L",
       "id": "L1_toy_dense_registers",
       "pass": true,
-      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
     },
@@ -819,9 +819,273 @@
     },
     {
       "group": "L",
+      "id": "L1_sudoku_grounded",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_ablated",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_params",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_flops",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_cot",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_workspace",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_looped_stripped",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_looped_untied",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_looped_clean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_perceiver",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_dense_registers",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_grounded",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_ablated",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_params",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_flops",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_cot",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_workspace",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_stripped",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_untied",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_clean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_perceiver",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_dense_registers",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_grounded",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_ablated",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_params",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_flops",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_cot",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..40",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_workspace",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_looped_stripped",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_looped_untied",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_looped_clean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_perceiver",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_dense_registers",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
       "id": "L6_sparse_moe_path_rounding_bounded",
       "pass": true,
-      "measured": "max 0.0e+00; nonzero in 0 of 18 MoE arm-task pairs",
+      "measured": "max 0.0e+00; nonzero in 0 of 45 MoE arm-task pairs",
       "expected": "< 1e-4",
       "note": "NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise"
     },
@@ -829,7 +1093,7 @@
       "group": "L",
       "id": "L2_detects_legacy_leak_dense_workspace",
       "pass": true,
-      "measured": "max|dlogit| 2.262e+00",
+      "measured": "max|dlogit| 1.599e+00",
       "expected": "> 0 (leak detected)",
       "note": "pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy"
     },
@@ -837,7 +1101,7 @@
       "group": "L",
       "id": "L2_detects_legacy_leak_grounded",
       "pass": true,
-      "measured": "max|dlogit| 8.892e-01",
+      "measured": "max|dlogit| 9.627e-01",
       "expected": "> 0 (leak detected)",
       "note": "pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy"
     },
@@ -845,7 +1109,7 @@
       "group": "L",
       "id": "L2_detects_legacy_leak_looped_untied",
       "pass": true,
-      "measured": "max|dlogit| 6.184e-01",
+      "measured": "max|dlogit| 8.891e-01",
       "expected": "> 0 (leak detected)",
       "note": "pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy"
     },
@@ -861,7 +1125,7 @@
       "group": "L",
       "id": "L4_answer_token_never_in_toy_input",
       "pass": true,
-      "measured": "plain: len 69 (=ans_pos); cot: len 94",
+      "measured": "shown/plain: len 93 (=ans_pos); shown/cot: len 118; unit/plain: len 69 (=ans_pos); unit/cot: len 94; hidden/plain: len 69 (=ans_pos); hidden/cot: len 94",
       "expected": "absent",
       "note": "inputs are truncated at the ANS cue (CoT: blanked after each example's own cue)"
     },
@@ -872,6 +1136,262 @@
       "measured": "v8 205 (21,504 draws); v7 rule 135 (14,336 draws)",
       "expected": ">= 200",
       "note": "v7 stopped at the first batch with no example of an under-filled stratum"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_default_N12_K5_E24",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=231) hop1 1.000 (n=214) hop2 1.000 (n=210) hop3plus 1.000 (n=205)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_hide_order",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=117) hop1 1.000 (n=108) hop2 1.000 (n=110) hop3plus 1.000 (n=102)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_topological_edges",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=122) hop1 1.000 (n=141) hop2 1.000 (n=108) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_ood_N20_E40",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=441) self 1.000 (n=112) hop1 1.000 (n=103) hop2 1.000 (n=110) hop3plus 1.000 (n=100)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_K8",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_shown_cot_compact",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "free-running input (through CHAIN); gold chain reproduced 1.000"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_default_N12_K5_E24",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=231) hop1 1.000 (n=214) hop2 1.000 (n=210) hop3plus 1.000 (n=205)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_hide_order",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=117) hop1 1.000 (n=108) hop2 1.000 (n=110) hop3plus 1.000 (n=102)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_topological_edges",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=122) hop1 1.000 (n=141) hop2 1.000 (n=108) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_ood_N20_E40",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=441) self 1.000 (n=112) hop1 1.000 (n=103) hop2 1.000 (n=110) hop3plus 1.000 (n=100)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_K8",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "oracle reads the input truncated at the ANS cue"
+    },
+    {
+      "group": "M",
+      "id": "M1_oracle_unit_cot_compact",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101)",
+      "expected": "1.0 on every stratum",
+      "note": "free-running input (through CHAIN); gold chain reproduced 1.000"
+    },
+    {
+      "group": "M",
+      "id": "M2_hidden_weights_unidentifiable",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=231) hop1 0.379 (n=214) hop2 0.390 (n=210) hop3plus 0.361 (n=205)",
+      "expected": "nondesc/self 1.0; every hop stratum in (1/K, 0.6)",
+      "note": "Monte Carlo Bayes ceiling: W resampled from the prior (64 draws), U re-abducted"
+    },
+    {
+      "group": "M",
+      "id": "M2b_hidden_ceiling_near_single_path_closed_form",
+      "pass": true,
+      "measured": "hop1 0.379 hop2 0.390 hop3plus 0.361",
+      "expected": "each within 0.08 of 0.40",
+      "note": "single-path closed form at K=5: P(null do) + P(not null)/(K-1) = 0.2 + 0.8/4 = 0.40"
+    },
+    {
+      "group": "M",
+      "id": "M3_overwriting_weight_tokens_breaks_the_oracle",
+      "pass": true,
+      "measured": "nondesc 1.000 (n=398) self 1.000 (n=231) hop1 0.341 (n=214) hop2 0.386 (n=210) hop3plus 0.351 (n=205)",
+      "expected": "hop strata < 0.6, nondesc/self 1.0",
+      "note": "all WGT tokens rewritten to WGT_1 in the input: the answer follows the tokens, not the generator"
+    },
+    {
+      "group": "M",
+      "id": "M4_oracle_reads_only_model_input_tokens",
+      "pass": true,
+      "measured": "predictions unchanged with every generator array randomised: True; input len 93 (= ans_pos, answer absent); CoT input len 93 (ends at CHAIN)",
+      "expected": "token-only",
+      "note": "toy_oracle(spec, list[int]); spec is a tuple of token ids"
+    },
+    {
+      "group": "M",
+      "id": "M5_shown_is_hidden_plus_one_weight_token_per_edge",
+      "pass": true,
+      "measured": "default: T 71->95, vocab 26->30; {'hide_order': True}: T 71->95, vocab 26->30; {'edge_order': 'topological'}: T 71->95, vocab 26->30; {'cot': True}: T 96->120, vocab 26->30; {'vocab_vars': 20}: T 71->95, vocab 34->38",
+      "expected": "T + E, vocab + (K-1), same worlds",
+      "note": "shown with its weight column deleted equals hidden token for token; one seed, same graphs/answers"
+    },
+    {
+      "group": "M",
+      "id": "M6_parity_decodes_weights_from_tokens",
+      "pass": true,
+      "measured": "12 mode x format combinations decode A and W exactly; one altered weight token caught: True; hidden has nothing to parse: True",
+      "expected": "exact decode, tamper detected",
+      "note": ""
+    },
+    {
+      "group": "M",
+      "id": "M7_sample_strata_and_rebalanced_identifiable",
+      "pass": true,
+      "measured": "hop1-only batch all hop 1: True; rebalanced mix null=0.25 hop1=0.25 hop2=0.25 hop3plus=0.25; oracle 1.0 on both",
+      "expected": "parity + oracle 1.0",
+      "note": ""
+    },
+    {
+      "group": "M",
+      "id": "M8a_hidden_refused_without_allow_flag",
+      "pass": true,
+      "measured": "[identifiability] --edge-weights hidden: the SCM's edge weig...",
+      "expected": "SystemExit; passes with --allow-unidentifiable",
+      "note": "raised in main() before any model is built; no checkpoint written"
+    },
+    {
+      "group": "M",
+      "id": "M8b_cot_with_hidden_order_refused",
+      "pass": true,
+      "measured": "answer ceiling 1.000, gold-chain ceiling 0.425",
+      "expected": "answer 1.0, chain < 1.0, SystemExit",
+      "note": "the chain is emitted in TRUE topological order, which relabelled tokens do not determine"
+    },
+    {
+      "group": "M",
+      "id": "M8c_oracle_guard_catches_a_world_that_hides_its_weights",
+      "pass": true,
+      "measured": "[identifiability] dense_flops on --task toy --edge-weights unit: an or...",
+      "expected": "SystemExit before step 0",
+      "note": "v8's defect re-created under a `unit` label: weights sampled, not in the tokens"
+    },
+    {
+      "group": "M",
+      "id": "M8d_oracle_guard_covers_procedural_tasks",
+      "pass": true,
+      "measured": "[identifiability] --task arith: a prompt-only oracle does not reach 1....",
+      "expected": "SystemExit before step 0",
+      "note": "an arithmetic task whose last answer digit is random is refused"
+    },
+    {
+      "group": "M",
+      "id": "M9_oracle_arith_4digit",
+      "pass": true,
+      "measured": "carry0 1.000 (n=168) carry1 1.000 (n=512) carry2 1.000 (n=732) carry3plus 1.000 (n=636)",
+      "expected": "1.0 on every stratum",
+      "note": "prompt-only solver (tokens before the first scored position); no hidden parameter"
+    },
+    {
+      "group": "M",
+      "id": "M9_oracle_maze_7x7",
+      "pass": true,
+      "measured": "len1-3 1.000 (n=799) len4-6 1.000 (n=645) len7-10 1.000 (n=490) len11plus 1.000 (n=114)",
+      "expected": "1.0 on every stratum",
+      "note": "prompt-only solver (tokens before the first scored position); no hidden parameter"
+    },
+    {
+      "group": "M",
+      "id": "M9_oracle_sudoku_4x4",
+      "pass": true,
+      "measured": "blanks_q1 1.000 (n=389) blanks_q2 1.000 (n=432) blanks_q3 1.000 (n=368) blanks_q4 1.000 (n=859)",
+      "expected": "1.0 on every stratum",
+      "note": "prompt-only solver (tokens before the first scored position); no hidden parameter"
+    },
+    {
+      "group": "M",
+      "id": "M9_oracle_sudoku_9x9",
+      "pass": true,
+      "measured": "blanks_q1 1.000 (n=136) blanks_q2 1.000 (n=98) blanks_q3 1.000 (n=158) blanks_q4 1.000 (n=120)",
+      "expected": "1.0 on every stratum",
+      "note": "prompt-only solver (tokens before the first scored position); no hidden parameter"
+    },
+    {
+      "group": "M",
+      "id": "M9b_oracles_count_solutions_not_assume_one",
+      "pass": true,
+      "measured": "maze with two shortest paths -> None; empty sudoku -> None",
+      "expected": "None, None",
+      "note": "an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9"
+    },
+    {
+      "group": "M",
+      "id": "M10a_v8_checkpoint_audits_as_hidden",
+      "pass": true,
+      "measured": "12 audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling 0.42",
+      "expected": "loads; ceiling reported",
+      "note": "a checkpoint whose saved args predate --edge-weights"
+    },
+    {
+      "group": "M",
+      "id": "M10b_v8_checkpoint_resumes_only_as_hidden",
+      "pass": true,
+      "measured": "shown run refused: True; hidden run continued 4 -> 6 steps",
+      "expected": "refused under shown; continues under hidden --allow-unidentifiable",
+      "note": ""
+    },
+    {
+      "group": "M",
+      "id": "M11_eval_csv_carries_oracle_ceiling",
+      "pass": true,
+      "measured": "36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.csv",
+      "expected": "columns present; older CSVs never appended to",
+      "note": ""
+    },
+    {
+      "group": "M",
+      "id": "M12_gate_flag",
+      "pass": true,
+      "measured": "0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True",
+      "expected": "pass / FAILED",
+      "note": "main() exits with status 3 when a gated run fails"
     }
   ]
 }

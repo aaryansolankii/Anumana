@@ -24,10 +24,25 @@ rather than each task getting it subtly wrong.
 
 Information parity holds trivially here: there is no side input at all, so every
 arm sees the identical token sequence.
+
+IDENTIFIABILITY (v9). Every task also exposes
+
+    .oracle(prompt_tokens) -> list[int] | None
+
+a pure-Python solver that reads ONLY the prompt -- the tokens before the first
+scored position (`ids[:ans_start]`), as a list of ints, never the generator's
+arrays -- and returns the tokens of the answer block, or None when the prompt
+does not determine a unique answer (several shortest paths, several Sudoku
+solutions). `oracle_exact(task, batch)` scores it against the gold tokens at
+the scored positions. It must be exactly 1.0 on every stratum: anything less
+means the task has a parameter that is not in its tokens, which is the defect
+that made the toy SCM task unlearnable up to harness v8 (methods_leak_note.md).
 """
 
 from __future__ import annotations
 
+import math
+from collections import deque
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -97,6 +112,23 @@ class ArithmeticTask:
                 "answer_mask": torch.from_numpy(mask),
                 "stratum": torch.from_numpy(strat),
                 "n_carries": torch.from_numpy(carries)}
+
+    def oracle(self, prompt: List[int]) -> Optional[List[int]]:
+        """Answer digits from `BOS a + b =` alone (schoolbook addition)."""
+        t = [int(v) for v in prompt]
+        if self.PLUS not in t or self.EQ not in t:
+            return None
+        i_plus, i_eq = t.index(self.PLUS), t.index(self.EQ)
+        a = [v - self.DIG0 for v in t[1:i_plus]]
+        b = [v - self.DIG0 for v in t[i_plus + 1:i_eq]]
+        if len(a) != len(b) or not a or any(not 0 <= d <= 9 for d in a + b):
+            return None
+        out, carry = [], 0
+        for da, db in zip(reversed(a), reversed(b)):
+            carry, digit = divmod(da + db + carry, 10)
+            out.append(digit)
+        out.append(carry)
+        return [self.DIG0 + d for d in reversed(out)]
 
 
 # ===========================================================================
@@ -217,6 +249,49 @@ class MazeTask:
                 "answer_mask": torch.from_numpy(mask),
                 "stratum": torch.from_numpy(strat.astype(np.int64)),
                 "path_len": torch.from_numpy(lens)}
+
+    def oracle(self, prompt: List[int]) -> Optional[List[int]]:
+        """Moves + EOS from `BOS <grid> SEP` alone. The grid side, the start
+        and the goal are read off the tokens. Returns None when the prompt
+        admits more than one shortest path (the number of shortest paths is
+        counted, not assumed to be one), so a maze with loops would score
+        below 1.0 instead of being hidden by a shared tie-break."""
+        t = [int(v) for v in prompt]
+        if self.SEP not in t:
+            return None
+        cells = t[1:t.index(self.SEP)]
+        S = math.isqrt(len(cells))
+        if S * S != len(cells) or cells.count(self.START) != 1 or cells.count(self.GOAL) != 1:
+            return None
+        si, gi = cells.index(self.START), cells.index(self.GOAL)
+        if (si // S) % 2 or (si % S) % 2 or (gi // S) % 2 or (gi % S) % 2:
+            return None
+        C = S // 2 + 1
+        src, dst = ((si // S) // 2, (si % S) // 2), ((gi // S) // 2, (gi % S) // 2)
+        moves = ((-1, 0, 0), (1, 0, 1), (0, -1, 2), (0, 1, 3))            # U, D, L, R
+        dist, n_paths, prev = {src: 0}, {src: 1}, {}
+        queue = deque([src])
+        while queue:
+            cur = queue.popleft()
+            r, c = cur
+            for dr, dc, mv in moves:
+                nxt = (r + dr, c + dc)
+                if not (0 <= nxt[0] < C and 0 <= nxt[1] < C):
+                    continue
+                if cells[(2 * r + dr) * S + (2 * c + dc)] == self.WALL:
+                    continue
+                if nxt not in dist:
+                    dist[nxt], n_paths[nxt], prev[nxt] = dist[cur] + 1, n_paths[cur], (cur, mv)
+                    queue.append(nxt)
+                elif dist[nxt] == dist[cur] + 1:
+                    n_paths[nxt] += n_paths[cur]
+        if dst not in dist or n_paths[dst] != 1:
+            return None
+        out, cur = [], dst
+        while cur != src:
+            cur, mv = prev[cur]
+            out.append(mv)
+        return [self.MOVE0 + m for m in reversed(out)] + [self.EOS]
 
 
 # ===========================================================================
@@ -385,6 +460,111 @@ class SudokuTask:
                 "answer_mask": torch.from_numpy(mask),
                 "stratum": torch.from_numpy(strat.astype(np.int64)),
                 "n_blanks": torch.from_numpy(blanks)}
+
+    def oracle(self, prompt: List[int]) -> Optional[List[int]]:
+        """The solution grid from `BOS <puzzle> SEP` alone, by an independent
+        bitmask solver (most-constrained cell first). Solutions are COUNTED up
+        to two: None unless the puzzle has exactly one, so a puzzle whose
+        target is not determined by its tokens scores as a miss."""
+        t = [int(v) for v in prompt]
+        if self.SEP not in t:
+            return None
+        cells = t[1:t.index(self.SEP)]
+        S = math.isqrt(len(cells))
+        box = math.isqrt(S)
+        if S * S != len(cells) or box * box != S:
+            return None
+        grid = [0 if v == self.BLANK else v - self.DIG0 + 1 for v in cells]
+        if any(not 0 <= v <= S for v in grid):
+            return None
+        count, sol = _sudoku_count(grid, S, box, limit=2)
+        if count != 1:
+            return None
+        return [self.DIG0 + d - 1 for d in sol]
+
+
+# ===========================================================================
+# v9: identifiability oracles (pure Python, prompt tokens only)
+# ===========================================================================
+def _sudoku_count(grid: List[int], S: int, box: int, limit: int = 2) -> Tuple[int, Optional[List[int]]]:
+    """(number of solutions up to `limit`, the first one found). 0 = blank."""
+    g = list(grid)
+    rows, cols, boxes = [0] * S, [0] * S, [0] * S
+    for i, v in enumerate(g):
+        if v:
+            r, c = divmod(i, S)
+            b, bit = (r // box) * box + c // box, 1 << v
+            if (rows[r] | cols[c] | boxes[b]) & bit:
+                return 0, None                              # contradictory givens
+            rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit
+    full = (1 << (S + 1)) - 2
+    count, first = 0, None
+
+    def rec() -> None:
+        nonlocal count, first
+        best, best_mask, best_n = -1, 0, S + 1
+        for i, v in enumerate(g):
+            if v == 0:
+                r, c = divmod(i, S)
+                m = full & ~(rows[r] | cols[c] | boxes[(r // box) * box + c // box])
+                n = bin(m).count("1")
+                if n < best_n:
+                    best, best_mask, best_n = i, m, n
+                    if n <= 1:
+                        break
+        if best < 0:
+            count += 1
+            if first is None:
+                first = list(g)
+            return
+        r, c = divmod(best, S)
+        b, m = (r // box) * box + c // box, best_mask
+        while m and count < limit:
+            bit = m & -m
+            m ^= bit
+            g[best] = bit.bit_length() - 1
+            rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit
+            rec()
+            g[best] = 0
+            rows[r] ^= bit; cols[c] ^= bit; boxes[b] ^= bit
+
+    rec()
+    return count, first
+
+
+def oracle_exact(task, batch: dict) -> torch.Tensor:
+    """(B,) bool: does `task.oracle`, given ONLY the prompt `ids[:ans_start]`
+    as a list of ints, reproduce every scored token of the example?
+
+    This is stricter than what a model is asked for: scoring is teacher-forced,
+    so the model predicting answer position p also sees the gold answer tokens
+    before p, while the oracle must produce the whole answer block from the
+    prompt. Exactly 1.0 on every stratum means the task's targets are a
+    function of its tokens -- no hidden parameter."""
+    hits = []
+    for row, mrow in zip(batch["input_ids"].tolist(), batch["answer_mask"].tolist()):
+        pred = task.oracle(row[:task.ans_start])
+        ok = pred is not None
+        if ok:
+            for p, scored in enumerate(mrow):
+                if scored:
+                    k = p - task.ans_start
+                    if k < 0 or k >= len(pred) or pred[k] != row[p]:
+                        ok = False
+                        break
+        hits.append(ok)
+    return torch.tensor(hits, dtype=torch.bool)
+
+
+def oracle_ceiling(task, batch: dict) -> Dict[str, Tuple[float, int]]:
+    """Per-stratum (oracle exact-match, n) for one batch."""
+    hit = oracle_exact(task, batch).float()
+    out = {}
+    for i, nm in enumerate(task.stratum_names()):
+        sel = batch["stratum"] == i
+        if bool(sel.any()):
+            out[nm] = (float(hit[sel].mean()), int(sel.sum()))
+    return out
 
 
 # ===========================================================================

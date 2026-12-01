@@ -1,0 +1,34 @@
+
+== audit v8_baseline\ck_v8real\toy_dense_flops_seed0_latest.pt
+  dense_flops (v8, edge weights hidden) causality probe: max |d logit| 0.000e+00 -> causal
+  N=6   all       n=521   true 0.207  corrupt 0.207  follows-corrupt 0.198  pad 0.207  trunc 0.207  (copy 0.35, oracle ceiling 0.93)
+  N=6   nondesc   n=367   true 0.204  corrupt 0.204  follows-corrupt 0.202  pad 0.204  trunc 0.204  (copy 1.00, oracle ceiling 1.00)
+  N=6   self      n=89    true 0.225  corrupt 0.225  follows-corrupt 0.202  pad 0.225  trunc 0.225  (copy 0.20, oracle ceiling 1.00)
+  N=6   hop1      n=45    true 0.222  corrupt 0.222  follows-corrupt 0.178  pad 0.222  trunc 0.222  (copy 0.22, oracle ceiling 0.42)
+  N=6   hop2      n=11    true 0.182  corrupt 0.182  follows-corrupt 0.091  pad 0.182  trunc 0.182  (copy 0.09, oracle ceiling 0.36)
+  N=6   hop3plus  n=9     true 0.111  corrupt 0.111  follows-corrupt 0.222  pad 0.111  trunc 0.111  (copy 0.22, oracle ceiling 0.44)
+  N=8   all       n=518   true 0.220  corrupt 0.220  follows-corrupt 0.235  pad 0.220  trunc 0.220  (copy 0.32, oracle ceiling 0.92)
+  N=8   nondesc   n=390   true 0.223  corrupt 0.223  follows-corrupt 0.256  pad 0.223  trunc 0.223  (copy 1.00, oracle ceiling 1.00)
+  N=8   self      n=74    true 0.203  corrupt 0.203  follows-corrupt 0.135  pad 0.203  trunc 0.203  (copy 0.15, oracle ceiling 1.00)
+  N=8   hop1      n=33    true 0.151  corrupt 0.151  follows-corrupt 0.212  pad 0.151  trunc 0.151  (copy 0.06, oracle ceiling 0.15)
+  N=8   hop2      n=13    true 0.308  corrupt 0.308  follows-corrupt 0.231  pad 0.308  trunc 0.308  (copy 0.15, oracle ceiling 0.31)
+  N=8   hop3plus  n=8     true 0.375  corrupt 0.375  follows-corrupt 0.250  pad 0.375  trunc 0.375  (copy 0.25, oracle ceiling 0.50)
+
+== audit v8_baseline\ck_v8real\toy_dense_workspace_seed0_latest.pt
+  dense_workspace (v8, edge weights hidden) causality probe: max |d logit| 0.000e+00 -> causal
+  N=6   all       n=521   true 0.213  corrupt 0.213  follows-corrupt 0.213  pad 0.213  trunc 0.213  (copy 0.35, oracle ceiling 0.93)
+  N=6   nondesc   n=367   true 0.212  corrupt 0.212  follows-corrupt 0.218  pad 0.212  trunc 0.212  (copy 1.00, oracle ceiling 1.00)
+  N=6   self      n=89    true 0.191  corrupt 0.191  follows-corrupt 0.225  pad 0.191  trunc 0.191  (copy 0.20, oracle ceiling 1.00)
+  N=6   hop1      n=45    true 0.244  corrupt 0.244  follows-corrupt 0.156  pad 0.244  trunc 0.244  (copy 0.22, oracle ceiling 0.42)
+  N=6   hop2      n=11    true 0.182  corrupt 0.182  follows-corrupt 0.182  pad 0.182  trunc 0.182  (copy 0.09, oracle ceiling 0.36)
+  N=6   hop3plus  n=9     true 0.333  corrupt 0.333  follows-corrupt 0.222  pad 0.333  trunc 0.333  (copy 0.22, oracle ceiling 0.44)
+  N=8   all       n=518   true 0.207  corrupt 0.207  follows-corrupt 0.237  pad 0.207  trunc 0.207  (copy 0.32, oracle ceiling 0.92)
+  N=8   nondesc   n=390   true 0.210  corrupt 0.210  follows-corrupt 0.262  pad 0.210  trunc 0.210  (copy 1.00, oracle ceiling 1.00)
+  N=8   self      n=74    true 0.189  corrupt 0.189  follows-corrupt 0.135  pad 0.189  trunc 0.189  (copy 0.15, oracle ceiling 1.00)
+  N=8   hop1      n=33    true 0.182  corrupt 0.182  follows-corrupt 0.151  pad 0.182  trunc 0.182  (copy 0.06, oracle ceiling 0.15)
+  N=8   hop2      n=13    true 0.154  corrupt 0.154  follows-corrupt 0.308  pad 0.154  trunc 0.154  (copy 0.15, oracle ceiling 0.31)
+  N=8   hop3plus  n=8     true 0.375  corrupt 0.375  follows-corrupt 0.250  pad 0.375  trunc 0.375  (copy 0.25, oracle ceiling 0.50)
+
+wrote vlog\audit_real_v8_checkpoints.csv (24 rows)
+
+---stderr---

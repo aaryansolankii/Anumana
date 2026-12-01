@@ -1,11 +1,13 @@
 # CARMA structural verification
 
-`carma-tiny` | torch 2.15.0+cpu | 2026-11-11 16:57:01
+`carma-tiny` | torch 2.15.0+cpu | 2026-12-01 20:13:04
 
-**108 of 108 checks passed.**
+**173 of 173 checks passed.**
 
 Every check is weight-independent: it follows from the architecture, not from
 training. The model is untrained, so nothing here speaks to reasoning quality.
+Section M checks the TASKS, not the model: whether each target is a function of
+the tokens the model is given.
 
 ## A. Shapes, dtypes, finiteness
 
@@ -129,7 +131,7 @@ training. The model is untrained, so nothing here speaks to reasoning quality.
 |---|---|---|---|---|
 | J1_meta_count_matches_real | PASS | 1,880,990 vs 1,880,990 | equal |  |
 | J2_flops_grow_with_depth | PASS | 0.551 -> 1.449 GFLOP | increasing | R = 1 -> 4; parameter count unchanged at 1,880,990 |
-| J3_walltime_grows_with_depth | PASS | 32 ms -> 96 ms | increasing |  |
+| J3_walltime_grows_with_depth | PASS | 35 ms -> 140 ms | increasing |  |
 | J4_config_roundtrip | PASS | identical | identical |  |
 
 ## K. Depth extrapolation and initialisation
@@ -141,21 +143,21 @@ training. The model is untrained, so nothing here speaks to reasoning quality.
 | K3_init_n_res_override_sets_residual_scale | PASS | res_scale 0.1581, measured 0.1587, params 1,880,990 | 0.1581, params 1,880,990 | the override changes the init scale and nothing else |
 | K4_zero_init_out_projections | PASS | 0 of 17 non-zero at init; 17 receive gradient | 0 of 17; > 0 | --out-init zero: every residual branch starts at exactly 0 and is still trainable |
 
-## L. Causality of every arm (v8)
+## L. Causality of every arm on every task (v8; v9 adds sudoku, arith and both edge formats)
 
 | check | result | measured | expected | note |
 |---|---|---|---|---|
-| L1_toy_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_dense_flops | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_dense_cot | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..40 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_dense_workspace | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_looped_stripped | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights |
-| L1_toy_looped_untied | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights |
-| L1_toy_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L1_toy_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_dense_flops | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_dense_cot | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..46 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_dense_workspace | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_looped_stripped | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_toy_looped_untied | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_toy_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -167,10 +169,80 @@ training. The model is untrained, so nothing here speaks to reasoning quality.
 | L1_maze_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_maze_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
-| L6_sparse_moe_path_rounding_bounded | PASS | max 0.0e+00; nonzero in 0 of 18 MoE arm-task pairs | < 1e-4 | NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise |
-| L2_detects_legacy_leak_dense_workspace | PASS | max|dlogit| 2.262e+00 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
-| L2_detects_legacy_leak_grounded | PASS | max|dlogit| 8.892e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
-| L2_detects_legacy_leak_looped_untied | PASS | max|dlogit| 6.184e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
+| L1_sudoku_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_dense_flops | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_dense_cot | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_dense_workspace | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_looped_stripped | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_sudoku_looped_untied | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_sudoku_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_dense_flops | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_dense_cot | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_dense_workspace | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_looped_stripped | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_arith_looped_untied | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_arith_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L7_toy_hidden_format_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_flops | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_cot | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..40 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_workspace | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_stripped | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_untied | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L6_sparse_moe_path_rounding_bounded | PASS | max 0.0e+00; nonzero in 0 of 45 MoE arm-task pairs | < 1e-4 | NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise |
+| L2_detects_legacy_leak_dense_workspace | PASS | max|dlogit| 1.599e+00 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
+| L2_detects_legacy_leak_grounded | PASS | max|dlogit| 9.627e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
+| L2_detects_legacy_leak_looped_untied | PASS | max|dlogit| 8.891e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
 | L3_guard_refuses_noncausal_maze_run | PASS | [causal] dense_workspace on --task maze is NOT causal (max |d logit| 1 | SystemExit | hard error before the first step, not a warning |
-| L4_answer_token_never_in_toy_input | PASS | plain: len 69 (=ans_pos); cot: len 94 | absent | inputs are truncated at the ANS cue (CoT: blanked after each example's own cue) |
+| L4_answer_token_never_in_toy_input | PASS | shown/plain: len 93 (=ans_pos); shown/cot: len 118; unit/plain: len 69 (=ans_pos); unit/cot: len 94; hidden/plain: len 69 (=ans_pos); hidden/cot: len 94 | absent | inputs are truncated at the ANS cue (CoT: blanked after each example's own cue) |
 | L5_hop3plus_reaches_200_at_N12 | PASS | v8 205 (21,504 draws); v7 rule 135 (14,336 draws) | >= 200 | v7 stopped at the first batch with no example of an under-filled stratum |
+
+## M. Identifiability: a token-only oracle scores 1.0 on every stratum (v9)
+
+| check | result | measured | expected | note |
+|---|---|---|---|---|
+| M1_oracle_shown_default_N12_K5_E24 | PASS | nondesc 1.000 (n=398) self 1.000 (n=231) hop1 1.000 (n=214) hop2 1.000 (n=210) hop3plus 1.000 (n=205) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_shown_hide_order | PASS | nondesc 1.000 (n=398) self 1.000 (n=117) hop1 1.000 (n=108) hop2 1.000 (n=110) hop3plus 1.000 (n=102) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_shown_topological_edges | PASS | nondesc 1.000 (n=398) self 1.000 (n=122) hop1 1.000 (n=141) hop2 1.000 (n=108) hop3plus 1.000 (n=101) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_shown_ood_N20_E40 | PASS | nondesc 1.000 (n=441) self 1.000 (n=112) hop1 1.000 (n=103) hop2 1.000 (n=110) hop3plus 1.000 (n=100) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_shown_K8 | PASS | nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_shown_cot_compact | PASS | nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101) | 1.0 on every stratum | free-running input (through CHAIN); gold chain reproduced 1.000 |
+| M1_oracle_unit_default_N12_K5_E24 | PASS | nondesc 1.000 (n=398) self 1.000 (n=231) hop1 1.000 (n=214) hop2 1.000 (n=210) hop3plus 1.000 (n=205) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_unit_hide_order | PASS | nondesc 1.000 (n=398) self 1.000 (n=117) hop1 1.000 (n=108) hop2 1.000 (n=110) hop3plus 1.000 (n=102) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_unit_topological_edges | PASS | nondesc 1.000 (n=398) self 1.000 (n=122) hop1 1.000 (n=141) hop2 1.000 (n=108) hop3plus 1.000 (n=101) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_unit_ood_N20_E40 | PASS | nondesc 1.000 (n=441) self 1.000 (n=112) hop1 1.000 (n=103) hop2 1.000 (n=110) hop3plus 1.000 (n=100) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_unit_K8 | PASS | nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101) | 1.0 on every stratum | oracle reads the input truncated at the ANS cue |
+| M1_oracle_unit_cot_compact | PASS | nondesc 1.000 (n=398) self 1.000 (n=134) hop1 1.000 (n=138) hop2 1.000 (n=111) hop3plus 1.000 (n=101) | 1.0 on every stratum | free-running input (through CHAIN); gold chain reproduced 1.000 |
+| M2_hidden_weights_unidentifiable | PASS | nondesc 1.000 (n=398) self 1.000 (n=231) hop1 0.379 (n=214) hop2 0.390 (n=210) hop3plus 0.361 (n=205) | nondesc/self 1.0; every hop stratum in (1/K, 0.6) | Monte Carlo Bayes ceiling: W resampled from the prior (64 draws), U re-abducted |
+| M2b_hidden_ceiling_near_single_path_closed_form | PASS | hop1 0.379 hop2 0.390 hop3plus 0.361 | each within 0.08 of 0.40 | single-path closed form at K=5: P(null do) + P(not null)/(K-1) = 0.2 + 0.8/4 = 0.40 |
+| M3_overwriting_weight_tokens_breaks_the_oracle | PASS | nondesc 1.000 (n=398) self 1.000 (n=231) hop1 0.341 (n=214) hop2 0.386 (n=210) hop3plus 0.351 (n=205) | hop strata < 0.6, nondesc/self 1.0 | all WGT tokens rewritten to WGT_1 in the input: the answer follows the tokens, not the generator |
+| M4_oracle_reads_only_model_input_tokens | PASS | predictions unchanged with every generator array randomised: True; input len 93 (= ans_pos, answer absent); CoT input len 93 (ends at CHAIN) | token-only | toy_oracle(spec, list[int]); spec is a tuple of token ids |
+| M5_shown_is_hidden_plus_one_weight_token_per_edge | PASS | default: T 71->95, vocab 26->30; {'hide_order': True}: T 71->95, vocab 26->30; {'edge_order': 'topological'}: T 71->95, vocab 26->30; {'cot': True}: T 96->120, vocab 26->30; {'vocab_vars': 20}: T 71->95, vocab 34->38 | T + E, vocab + (K-1), same worlds | shown with its weight column deleted equals hidden token for token; one seed, same graphs/answers |
+| M6_parity_decodes_weights_from_tokens | PASS | 12 mode x format combinations decode A and W exactly; one altered weight token caught: True; hidden has nothing to parse: True | exact decode, tamper detected |  |
+| M7_sample_strata_and_rebalanced_identifiable | PASS | hop1-only batch all hop 1: True; rebalanced mix null=0.25 hop1=0.25 hop2=0.25 hop3plus=0.25; oracle 1.0 on both | parity + oracle 1.0 |  |
+| M8a_hidden_refused_without_allow_flag | PASS | [identifiability] --edge-weights hidden: the SCM's edge weig... | SystemExit; passes with --allow-unidentifiable | raised in main() before any model is built; no checkpoint written |
+| M8b_cot_with_hidden_order_refused | PASS | answer ceiling 1.000, gold-chain ceiling 0.425 | answer 1.0, chain < 1.0, SystemExit | the chain is emitted in TRUE topological order, which relabelled tokens do not determine |
+| M8c_oracle_guard_catches_a_world_that_hides_its_weights | PASS | [identifiability] dense_flops on --task toy --edge-weights unit: an or... | SystemExit before step 0 | v8's defect re-created under a `unit` label: weights sampled, not in the tokens |
+| M8d_oracle_guard_covers_procedural_tasks | PASS | [identifiability] --task arith: a prompt-only oracle does not reach 1.... | SystemExit before step 0 | an arithmetic task whose last answer digit is random is refused |
+| M9_oracle_arith_4digit | PASS | carry0 1.000 (n=168) carry1 1.000 (n=512) carry2 1.000 (n=732) carry3plus 1.000 (n=636) | 1.0 on every stratum | prompt-only solver (tokens before the first scored position); no hidden parameter |
+| M9_oracle_maze_7x7 | PASS | len1-3 1.000 (n=799) len4-6 1.000 (n=645) len7-10 1.000 (n=490) len11plus 1.000 (n=114) | 1.0 on every stratum | prompt-only solver (tokens before the first scored position); no hidden parameter |
+| M9_oracle_sudoku_4x4 | PASS | blanks_q1 1.000 (n=389) blanks_q2 1.000 (n=432) blanks_q3 1.000 (n=368) blanks_q4 1.000 (n=859) | 1.0 on every stratum | prompt-only solver (tokens before the first scored position); no hidden parameter |
+| M9_oracle_sudoku_9x9 | PASS | blanks_q1 1.000 (n=136) blanks_q2 1.000 (n=98) blanks_q3 1.000 (n=158) blanks_q4 1.000 (n=120) | 1.0 on every stratum | prompt-only solver (tokens before the first scored position); no hidden parameter |
+| M9b_oracles_count_solutions_not_assume_one | PASS | maze with two shortest paths -> None; empty sudoku -> None | None, None | an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9 |
+| M10a_v8_checkpoint_audits_as_hidden | PASS | 12 audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling 0.42 | loads; ceiling reported | a checkpoint whose saved args predate --edge-weights |
+| M10b_v8_checkpoint_resumes_only_as_hidden | PASS | shown run refused: True; hidden run continued 4 -> 6 steps | refused under shown; continues under hidden --allow-unidentifiable |  |
+| M11_eval_csv_carries_oracle_ceiling | PASS | 36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.csv | columns present; older CSVs never appended to |  |
+| M12_gate_flag | PASS | 0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True | pass / FAILED | main() exits with status 3 when a gated run fails |

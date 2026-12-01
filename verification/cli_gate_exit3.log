@@ -1,0 +1,56 @@
+device=cpu task=toy arms=['dense_flops'] seeds=[0] bf16=False compile=False attn=sdpa
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [oracle] N=6 ceiling of a token-only oracle (edge weights shown): nondesc 1.000 (n=367)  self 1.000 (n=89)  hop1 1.000 (n=45)  hop2 1.000 (n=11)  hop3plus 1.000 (n=9)
+  [oracle] N=8 ceiling of a token-only oracle (edge weights shown): nondesc 1.000 (n=390)  self 1.000 (n=74)  hop1 1.000 (n=33)  hop2 1.000 (n=13)  hop3plus 1.000 (n=8)
+  [converge] stop when train exact-match on 'hop1' (47 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_dense_flops_seed0_only-hop1 | params 925,504 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | edge-weights shown (T=35, vocab 26) | 0.049 GFLOP/ex | 33.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 925504, 'dense_gflops': 0.103202816, 'carma_params': 435164, 'carma_gflops': 0.096276096, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'edge_weights': 'shown', 'oracle_ceiling': {'nondesc': 1.0, 'self': 1.0, 'hop1': 1.0, 'hop2': 1.0, 'hop3plus': 1.0}, 'tokens_per_example': 33.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.207 (copy 0.35, oracle 1.00, n=521)  nondesc 0.199 (copy 1.00, oracle 1.00, n=367)  self 0.258 (copy 0.20, oracle 1.00, n=89)  hop1 0.200 (copy 0.22, oracle 1.00, n=45)  hop2 0.091 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.207 (copy 0.32, oracle 1.00, n=518)  nondesc 0.197 (copy 1.00, oracle 1.00, n=390)  self 0.257 (copy 0.15, oracle 1.00, n=74)  hop1 0.212 (copy 0.06, oracle 1.00, n=33)  hop2 0.231 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.2553 (history 0.255)
+  step      0/10  ex 2  loss 8.2989  acc 0.0000  26 tok/s
+      [eval] N=6 answer            all 0.207 (copy 0.35, oracle 1.00, n=521)  nondesc 0.204 (copy 1.00, oracle 1.00, n=367)  self 0.225 (copy 0.20, oracle 1.00, n=89)  hop1 0.222 (copy 0.22, oracle 1.00, n=45)  hop2 0.182 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.111 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.218 (copy 0.32, oracle 1.00, n=518)  nondesc 0.221 (copy 1.00, oracle 1.00, n=390)  self 0.203 (copy 0.15, oracle 1.00, n=74)  hop1 0.152 (copy 0.06, oracle 1.00, n=33)  hop2 0.308 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.375 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.2766 (history 0.255, 0.277)
+  step      5/10  ex 12  loss 2.3603  acc 0.5000  112 tok/s
+      [eval] N=6 answer            all 0.207 (copy 0.35, oracle 1.00, n=521)  nondesc 0.204 (copy 1.00, oracle 1.00, n=367)  self 0.225 (copy 0.20, oracle 1.00, n=89)  hop1 0.222 (copy 0.22, oracle 1.00, n=45)  hop2 0.182 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.111 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.218 (copy 0.32, oracle 1.00, n=518)  nondesc 0.221 (copy 1.00, oracle 1.00, n=390)  self 0.203 (copy 0.15, oracle 1.00, n=74)  hop1 0.152 (copy 0.06, oracle 1.00, n=33)  hop2 0.308 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.375 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.2766 (history 0.255, 0.277, 0.277)
+  step      9/10  ex 20  loss 2.2899  acc 0.0000  91 tok/s
+  [ckpt] step 10 -> cli_ck\toy_dense_flops_seed0_only-hop1_latest.pt
+  [gate] dense_flops: copy strata not learned (nondesc 0.204 self 0.225 (>= 0.9)) -- flagged
+  [gate] dense_flops --gate hop1:0.99: FAILED -- hop1 0.2222 [0.125, 0.363] n=45 (need >= 0.99)
+  [smoke] resuming to continue 10 -> 20
+  [causal] dense_flops: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK  | sparse-MoE kernel rounding 0.0e+00 (bound 0.0001)
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [oracle] N=6 ceiling of a token-only oracle (edge weights shown): nondesc 1.000 (n=367)  self 1.000 (n=89)  hop1 1.000 (n=45)  hop2 1.000 (n=11)  hop3plus 1.000 (n=9)
+  [oracle] N=8 ceiling of a token-only oracle (edge weights shown): nondesc 1.000 (n=390)  self 1.000 (n=74)  hop1 1.000 (n=33)  hop2 1.000 (n=13)  hop3plus 1.000 (n=8)
+  [converge] stop when train exact-match on 'hop1' (47 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_dense_flops_seed0_only-hop1 from step 10 (700 tokens)
+[run] toy_dense_flops_seed0_only-hop1 | params 925,504 | residual init param_depth: n_res 14 scale 0.189 | out-init zero | pos-enc rope | lr 0.0003 | edge-weights shown (T=35, vocab 26) | 0.049 GFLOP/ex | 33.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'dense_flops', 'harness': 'v9', 'dense_layers': 14, 'dense_params': 925504, 'dense_gflops': 0.103202816, 'carma_params': 435164, 'carma_gflops': 0.096276096, 'match_target': 'flops', 'dense_layers_auto': 14, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 14, 'res_scale': 0.18898223650461363, 'loop_embed': '', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': 0.0, 'edge_weights': 'shown', 'oracle_ceiling': {'nondesc': 1.0, 'self': 1.0, 'hop1': 1.0, 'hop2': 1.0, 'hop3plus': 1.0}, 'tokens_per_example': 33.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.200 (copy 0.35, oracle 1.00, n=521)  nondesc 0.202 (copy 1.00, oracle 1.00, n=367)  self 0.191 (copy 0.20, oracle 1.00, n=89)  hop1 0.200 (copy 0.22, oracle 1.00, n=45)  hop2 0.273 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.111 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.210 (copy 0.32, oracle 1.00, n=518)  nondesc 0.213 (copy 1.00, oracle 1.00, n=390)  self 0.257 (copy 0.15, oracle 1.00, n=74)  hop1 0.091 (copy 0.06, oracle 1.00, n=33)  hop2 0.231 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.2340 (history 0.255, 0.277, 0.277, 0.234)
+  step     10/20  ex 22  loss 2.1111  acc 0.0000  26 tok/s
+      [eval] N=6 answer            all 0.211 (copy 0.35, oracle 1.00, n=521)  nondesc 0.218 (copy 1.00, oracle 1.00, n=367)  self 0.202 (copy 0.20, oracle 1.00, n=89)  hop1 0.178 (copy 0.22, oracle 1.00, n=45)  hop2 0.182 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.201 (copy 0.32, oracle 1.00, n=518)  nondesc 0.205 (copy 1.00, oracle 1.00, n=390)  self 0.243 (copy 0.15, oracle 1.00, n=74)  hop1 0.152 (copy 0.06, oracle 1.00, n=33)  hop2 0.000 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.1915 (history 0.255, 0.277, 0.277, 0.234, 0.191)
+  step     15/20  ex 32  loss 2.4146  acc 0.0000  111 tok/s
+      [eval] N=6 answer            all 0.221 (copy 0.35, oracle 1.00, n=521)  nondesc 0.229 (copy 1.00, oracle 1.00, n=367)  self 0.213 (copy 0.20, oracle 1.00, n=89)  hop1 0.178 (copy 0.22, oracle 1.00, n=45)  hop2 0.182 (copy 0.09, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.197 (copy 0.32, oracle 1.00, n=518)  nondesc 0.200 (copy 1.00, oracle 1.00, n=390)  self 0.230 (copy 0.15, oracle 1.00, n=74)  hop1 0.182 (copy 0.06, oracle 1.00, n=33)  hop2 0.000 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop1 = 0.1915 (history 0.255, 0.277, 0.277, 0.234, 0.191, 0.191)
+  step     19/20  ex 40  loss 2.5052  acc 0.0000  94 tok/s
+  [ckpt] step 20 -> cli_ck\toy_dense_flops_seed0_only-hop1_latest.pt
+  [gate] dense_flops: copy strata not learned (nondesc 0.229 self 0.213 (>= 0.9)) -- flagged
+  [gate] dense_flops --gate hop1:0.99: FAILED -- hop1 0.1778 [0.093, 0.313] n=45 (need >= 0.99)
+
+wrote cli_log\summary_toy.json
+  dense_flops     lr 0.0003   seed 0  steps     10  examples          20  params      925,504  completed  copy-gate FAILED  gate FAILED
+  dense_flops     lr 0.0003   seed 0  steps     20  examples          40  params      925,504  completed  copy-gate FAILED  gate FAILED
+wrote cli_log\results_toy.md
+
+[gate] --gate hop1:0.99 NOT met by ['toy_dense_flops_seed0_only-hop1', 'toy_dense_flops_seed0_only-hop1']. Stop here and diagnose; launch nothing further (run_plan_v9.md phase 0).
+
+---stderr---

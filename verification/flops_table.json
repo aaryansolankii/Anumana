@@ -1,0 +1,52 @@
+{
+ "dense_flops L24": [
+  9.18,
+  12.373,
+  1.3479
+ ],
+ "dense_workspace L24, 8 slots": [
+  17.484,
+  23.556,
+  1.3473
+ ],
+ "dense_workspace, --ws-mlp token": [
+  11.406,
+  15.365,
+  1.3471
+ ],
+ "dense_perceiver L24, 8 slots": [
+  17.484,
+  23.556,
+  1.3473
+ ],
+ "dense_registers L24, 8 registers": [
+  10.244,
+  13.437,
+  1.3117
+ ],
+ "dense_registers L41 (extrapolated)": [
+  17.498,
+  22.953,
+  1.3117
+ ],
+ "dense_registers L42 (extrapolated)": [
+  17.925,
+  23.512,
+  1.3117
+ ],
+ "dense_cot L24, mean input": [
+  9.978,
+  13.171,
+  1.32
+ ],
+ "dense_cot L24, longest input": [
+  12.506,
+  15.699,
+  1.2554
+ ],
+ "looped_clean": [
+  7.785,
+  10.496,
+  1.3482
+ ]
+}

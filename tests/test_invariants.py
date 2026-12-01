@@ -650,8 +650,10 @@ def test_depth_extrapolation_and_init(cfg):
 
 
 def test_causality_all_arms():
-    """Section L (v8). For EVERY arm of train.py, on the toy task (full sequence
-    INCLUDING the answer token, and the gold chain for CoT) and on maze: replace
+    """Section L (v8; v9 extends it to every task). For EVERY arm of train.py,
+    on the toy task (full sequence INCLUDING the answer token, and the gold
+    chain for CoT; weights shown, and the v8 two-token edge format used by
+    unit / hidden) and on maze, sudoku and arith: replace
     every token after position p by random tokens and require the logits at
     positions <= p -- and, for per-position halting, p_halt -- to change by
     exactly 0.0 in fp32, for every p. Parameters are noise-perturbed first so
@@ -670,7 +672,8 @@ def test_causality_all_arms():
     def make_world(task, arm, a):
         if task == "toy":
             return T.SCMWorld(a.toy_vars, a.toy_values, a.toy_max_edges,
-                              vocab_vars=max([a.toy_vars] + list(a.eval_vars)), cot=(arm == "dense_cot"))
+                              vocab_vars=max([a.toy_vars] + list(a.eval_vars)), cot=(arm == "dense_cot"),
+                              edge_weights=a.edge_weights)
         return T.build_task(task, a)
 
     def probe(task, arm, a, legacy=False):
@@ -689,7 +692,8 @@ def test_causality_all_arms():
 
     n_arms = 0
     sparse_rows = []
-    for task in ("toy", "maze"):
+    assert args.edge_weights == "shown"
+    for task in ("toy", "maze", "sudoku", "arith"):
         for arm in T.ARMS:
             pr = probe(task, arm, args)
             n_arms += 1
@@ -698,6 +702,17 @@ def test_causality_all_arms():
                    "0.0 and 0.0", "fp32, noise-perturbed weights" + (", MoE exact path" if pr["has_moe"] else ""))
             if pr["has_moe"]:
                 sparse_rows.append((task, arm, pr["max_dlogit_sparse_moe"]))
+
+    # v9: the two-token edge format (--edge-weights hidden; unit parses it
+    # through the same code path), i.e. the sequences v8 checkpoints were built on
+    a_h = _copy.copy(args); a_h.edge_weights = "hidden"
+    for arm in T.ARMS:
+        pr = probe("toy", arm, a_h)
+        record("L", f"L7_toy_hidden_format_{arm}", pr["causal"],
+               f"max|dlogit| {pr['max_dlogit']:.1e}, max|dp_halt| {pr['max_dhalt']:.1e} over p=0..{pr['seq_len']-2}",
+               "0.0 and 0.0", "v8 edge format (hidden / unit)")
+        if pr["has_moe"]:
+            sparse_rows.append(("toy_hidden", arm, pr["max_dlogit_sparse_moe"]))
 
     # the sparse expert path used in training: kernel rounding only, bounded
     worst = max((v for _, _, v in sparse_rows), default=0.0)
@@ -735,30 +750,357 @@ def test_causality_all_arms():
 
     # the answer token is never in the toy model input
     ok_all, detail = True, []
-    for cot in (False, True):
-        w = T.SCMWorld(12, 5, 24, cot=cot)
-        b = w.sample(_np.random.default_rng(3), 256)
-        x = w.model_input(b["input_ids"], b["ans_cue"])
-        try:
-            w.assert_answer_absent(x, b["ans_cue"])
-            ok = True
-        except AssertionError:
-            ok = False
-        if not cot:
-            ok = ok and x.shape[1] == w.ans_pos            # input ends at the cue
-        ok_all &= ok
-        detail.append(f"{'cot' if cot else 'plain'}: len {x.shape[1]}{' (=ans_pos)' if not cot else ''}")
+    for mode in T.EDGE_WEIGHT_MODES:
+        for cot in (False, True):
+            w = T.SCMWorld(12, 5, 24, cot=cot, edge_weights=mode)
+            b = w.sample(_np.random.default_rng(3), 256)
+            x = w.model_input(b["input_ids"], b["ans_cue"])
+            try:
+                w.assert_answer_absent(x, b["ans_cue"])
+                ok = True
+            except AssertionError:
+                ok = False
+            if not cot:
+                ok = ok and x.shape[1] == w.ans_pos            # input ends at the cue
+            ok_all &= ok
+            detail.append(f"{mode}/{'cot' if cot else 'plain'}: len {x.shape[1]}{' (=ans_pos)' if not cot else ''}")
     record("L", "L4_answer_token_never_in_toy_input", ok_all, "; ".join(detail), "absent",
            "inputs are truncated at the ANS cue (CoT: blanked after each example's own cue)")
 
     # eval hygiene: hop3plus reaches the 200 floor at N=12 (it did not under v7)
-    w12 = T.SCMWorld(12, 5, 24)
+    w12 = T.SCMWorld(12, 5, 24)                      # v9 default: weights shown; same random stream
     es = T.StratifiedEvalSet(w12, n_per=200, seed=12345)
     es_old = T.StratifiedEvalSet(w12, n_per=200, seed=12345, max_draws=400, legacy_early_stop=True)
     record("L", "L5_hop3plus_reaches_200_at_N12", es.counts["hop3plus"] >= 200,
            f"v8 {es.counts['hop3plus']} ({es.draws:,} draws); v7 rule {es_old.counts['hop3plus']} "
            f"({es_old.draws:,} draws)", ">= 200",
            "v7 stopped at the first batch with no example of an under-filled stratum")
+
+
+# ===========================================================================
+def test_identifiability():
+    """Section M (v9). The task's targets must be a function of the model
+    input. An oracle that is pure Python and reads ONLY the model-input tokens
+    must score exactly 1.0 on every stratum (toy: weights shown or unit; maze,
+    sudoku, arith), the v8 task (weights hidden) must be flagged with its
+    Bayes ceiling, and the harness must refuse to train on it."""
+    print("\nM. identifiability: a token-only oracle must score exactly 1.0 on every stratum")
+    import copy as _copy
+    import tempfile
+    import numpy as _np
+    import train as T
+    import tasks as TK
+    cpu = torch.device("cpu")
+    names = T.SCMWorld.stratum_names()
+    hops = ("hop1", "hop2", "hop3plus")
+
+    def fmt(d, cnt):
+        return " ".join(f"{k} {d[k]:.3f} (n={cnt[k]})" for k in d if cnt[k])
+
+    # --- M1: shown and unit are identifiable, in every format variant -------
+    variants = [("default_N12_K5_E24", dict(n_vars=12, n_values=5, max_edges=24), 200),
+                ("hide_order", dict(n_vars=12, n_values=5, max_edges=24, hide_order=True), 100),
+                ("topological_edges", dict(n_vars=12, n_values=5, max_edges=24, edge_order="topological"), 100),
+                ("ood_N20_E40", dict(n_vars=20, n_values=5, max_edges=40, vocab_vars=20), 100),
+                ("K8", dict(n_vars=12, n_values=8, max_edges=24), 100),
+                ("cot_compact", dict(n_vars=12, n_values=5, max_edges=24, cot=True), 100)]
+    sets = {}
+    for mode in ("shown", "unit"):
+        for vname, kw, n_per in variants:
+            w = T.SCMWorld(edge_weights=mode, **kw)
+            es = T.StratifiedEvalSet(w, n_per=n_per, seed=12345)
+            sets[(mode, vname)] = es
+            ok = all(es.oracle_ceiling[nm] == 1.0 for nm in names if es.counts[nm]) \
+                and all(es.counts[nm] >= n_per for nm in names)
+            note = "oracle reads the input truncated at the ANS cue"
+            if w.cot:
+                ok = ok and es.oracle_chain_all == 1.0
+                note = f"free-running input (through CHAIN); gold chain reproduced {es.oracle_chain_all:.3f}"
+            record("M", f"M1_oracle_{mode}_{vname}", ok, fmt(es.oracle_ceiling, es.counts),
+                   "1.0 on every stratum", note)
+
+    # --- M2: hidden (the v8 task) is NOT identifiable ------------------------
+    w_h = T.SCMWorld(12, 5, 24, edge_weights="hidden")
+    es_h = T.StratifiedEvalSet(w_h, n_per=200, seed=12345)
+    oc = es_h.oracle_ceiling
+    record("M", "M2_hidden_weights_unidentifiable",
+           oc["nondesc"] == 1.0 and oc["self"] == 1.0 and all(1.0 / w_h.K < oc[h] < 0.6 for h in hops),
+           fmt(oc, es_h.counts), "nondesc/self 1.0; every hop stratum in (1/K, 0.6)",
+           "Monte Carlo Bayes ceiling: W resampled from the prior (64 draws), U re-abducted")
+    es_s = sets[("shown", "default_N12_K5_E24")]
+    record("M", "M2b_hidden_ceiling_near_single_path_closed_form",
+           all(abs(oc[h] - 0.40) < 0.08 for h in hops),
+           " ".join(f"{h} {oc[h]:.3f}" for h in hops), "each within 0.08 of 0.40",
+           "single-path closed form at K=5: P(null do) + P(not null)/(K-1) = 0.2 + 0.8/4 = 0.40")
+
+    # --- M3: the weight tokens are load-bearing (negative control) ----------
+    w_s = es_s.world
+    ids2 = es_s.data["input_ids"].clone()
+    g0, g1 = w_s.off_graph, w_s.off_graph + 3 * w_s.E
+    seg = ids2[:, g0:g1]
+    seg[(seg >= w_s.WGT0) & (seg < w_s.WGT0 + w_s.K - 1)] = w_s.WGT0          # every weight -> 1
+    p2, _ = w_s.oracle_answers({**es_s.data, "input_ids": ids2})
+    hit2 = (p2 == es_s.data["answer"]).float()
+    acc2 = {nm: float(hit2[es_s.strat == i].mean()) for i, nm in enumerate(names)}
+    record("M", "M3_overwriting_weight_tokens_breaks_the_oracle",
+           acc2["nondesc"] == 1.0 and acc2["self"] == 1.0 and all(acc2[h] < 0.6 for h in hops),
+           fmt(acc2, es_s.counts), "hop strata < 0.6, nondesc/self 1.0",
+           "all WGT tokens rewritten to WGT_1 in the input: the answer follows the tokens, not the generator")
+
+    # --- M4: the oracle reads the model input and nothing else --------------
+    junk = {k: torch.randint(0, 3, v.shape).to(v.dtype) if k not in ("input_ids", "ans_cue", "chain_len") else v
+            for k, v in es_s.data.items()}
+    p3, _ = w_s.oracle_answers(junk)
+    p1, _ = w_s.oracle_answers(es_s.data)
+    x_or = w_s.oracle_input(es_s.data["input_ids"], es_s.data["ans_cue"])
+    es_c = sets[("shown", "cot_compact")]
+    x_c = es_c.world.oracle_input(es_c.data["input_ids"], es_c.data["ans_cue"])
+    spec = w_s.token_spec()
+    plain = T.toy_oracle(spec, [int(v) for v in x_or[0].tolist()])
+    ok4 = (torch.equal(p1, p3) and x_or.shape[1] == w_s.ans_pos and x_c.shape[1] == es_c.world.off_chain + 1
+           and bool((x_c[:, -1] == es_c.world.CHAIN).all()) and plain["answer"] == int(p1[0])
+           and isinstance(spec, tuple) and not any(torch.is_tensor(f) for f in spec))
+    record("M", "M4_oracle_reads_only_model_input_tokens", ok4,
+           f"predictions unchanged with every generator array randomised: {torch.equal(p1, p3)}; "
+           f"input len {x_or.shape[1]} (= ans_pos, answer absent); CoT input len {x_c.shape[1]} (ends at CHAIN)",
+           "token-only", "toy_oracle(spec, list[int]); spec is a tuple of token ids")
+
+    # --- M5: format bookkeeping ---------------------------------------------
+    rows = []
+    ok5 = True
+    for kw in (dict(), dict(hide_order=True), dict(edge_order="topological"), dict(cot=True), dict(vocab_vars=20)):
+        ws_, wh, wu = (T.SCMWorld(12, 5, 24, edge_weights=m, **kw) for m in ("shown", "hidden", "unit"))
+        bs, bh, bu = (w.sample(_np.random.default_rng(5), 256) for w in (ws_, wh, wu))
+        E = ws_.E
+        g = bs["input_ids"][:, 2:2 + 3 * E].reshape(-1, E, 3)
+        stripped = torch.cat([bs["input_ids"][:, :2], g[:, :, :2].reshape(-1, 2 * E), bs["input_ids"][:, 2 + 3 * E:]], 1)
+        pad_ok = bool(((g[:, :, 0] == ws_.PAD) == (g[:, :, 2] == ws_.PAD)).all())      # unused slot = PAD PAD PAD
+        nv = kw.get("vocab_vars", 12)
+        chain = (1 + 2 * 12) if kw.get("cot") else 0
+        ok = (torch.equal(stripped, bh["input_ids"]) and pad_ok
+              and ws_.seq_len == wh.seq_len + E and wh.seq_len == wu.seq_len == 2 * E + 12 + 11 + chain
+              and wh.vocab_size == wu.vocab_size == 9 + nv + 5 and ws_.vocab_size == wh.vocab_size + 4
+              and all(torch.equal(bs[k], bh[k]) for k in ("answer", "hop", "obs_values", "A", "W", "query"))
+              and all(torch.equal(bu[k], bh[k]) for k in ("A", "hop", "do_node", "do_value", "query"))
+              and torch.equal(bu["W"], bu["A"].long()))
+        ok5 &= ok
+        rows.append(f"{kw or 'default'}: T {wh.seq_len}->{ws_.seq_len}, vocab {wh.vocab_size}->{ws_.vocab_size}")
+    record("M", "M5_shown_is_hidden_plus_one_weight_token_per_edge", ok5, "; ".join(rows),
+           "T + E, vocab + (K-1), same worlds",
+           "shown with its weight column deleted equals hidden token for token; one seed, same graphs/answers")
+
+    # --- M6: assert_parity covers the weights -------------------------------
+    ok6, n6 = True, 0
+    for mode in T.EDGE_WEIGHT_MODES:
+        for kw in (dict(), dict(hide_order=True), dict(cot=True), dict(edge_order="topological", hide_order=True)):
+            w = T.SCMWorld(12, 5, 24, edge_weights=mode, **kw)
+            b = w.sample(_np.random.default_rng(11), 256)
+            try:
+                w.assert_parity(b)
+                if mode != "hidden":
+                    ok6 &= torch.equal(w.weight_tokens(b["input_ids"]), b["W"])
+                    ok6 &= torch.equal((b["W"] > 0).float(), w.graph_tokens(b["input_ids"]))
+            except AssertionError:
+                ok6 = False
+            n6 += 1
+    w = T.SCMWorld(12, 5, 24)
+    b = w.sample(_np.random.default_rng(11), 64)
+    row = int(torch.nonzero(b["n_edges"] > 0)[0])
+    t = b["input_ids"].clone()
+    t[row, w.off_graph + 2] = w.WGT0 + (int(t[row, w.off_graph + 2]) - w.WGT0 + 1) % (w.K - 1)
+    caught = False
+    try:
+        w.assert_parity({**b, "input_ids": t})
+    except AssertionError:
+        caught = True
+    hidden_raises = False
+    try:
+        T.SCMWorld(12, 5, 24, edge_weights="hidden").weight_tokens(b["input_ids"])
+    except ValueError:
+        hidden_raises = True
+    record("M", "M6_parity_decodes_weights_from_tokens", ok6 and caught and hidden_raises,
+           f"{n6} mode x format combinations decode A and W exactly; one altered weight token caught: {caught}; "
+           f"hidden has nothing to parse: {hidden_raises}", "exact decode, tamper detected")
+
+    # --- M7: the restricted / rebalanced training streams --------------------
+    w = T.SCMWorld(12, 5, 24)
+    b1 = w.sample_strata(_np.random.default_rng(2), 256, [names.index("hop1")])
+    b2, mix = T.rebalanced_batch(w, 0, 3, 256)
+    ok7 = True
+    for bb in (b1, b2):
+        try:
+            w.assert_parity(bb)
+        except AssertionError:
+            ok7 = False
+        pp, _ = w.oracle_answers(bb)
+        ok7 &= bool((pp == bb["answer"]).all())
+    ok7 &= bool((b1["hop"] == 1).all()) and all(abs(mix[k] - 0.25) < 0.02 for k in T.SCMWorld.REBALANCE_BUCKETS)
+    record("M", "M7_sample_strata_and_rebalanced_identifiable", ok7,
+           f"hop1-only batch all hop 1: {bool((b1['hop'] == 1).all())}; rebalanced mix "
+           + " ".join(f"{k}={mix[k]:.2f}" for k in T.SCMWorld.REBALANCE_BUCKETS) + "; oracle 1.0 on both",
+           "parity + oracle 1.0")
+
+    # --- M8: the harness refuses unidentifiable training ---------------------
+    def refused(fn):
+        try:
+            fn()
+        except SystemExit as e:
+            return str(e)
+        return ""
+    base = T.build_parser().parse_args(["--task", "toy", "--preset", "tiny"])
+    T.apply_smoke_defaults(base)
+    base.harness_version = T.HARNESS_VERSION
+    base.ckpt_dir, base.log_dir = tempfile.mkdtemp(), tempfile.mkdtemp()
+    m_a = refused(lambda: T.main(["--smoke", "--task", "toy", "--arms", "dense_flops", "--seeds", "0",
+                                  "--edge-weights", "hidden", "--ckpt-dir", base.ckpt_dir, "--log-dir", base.log_dir]))
+    a_ok = _copy.copy(base); a_ok.edge_weights, a_ok.allow_unidentifiable = "hidden", True
+    m_b = refused(lambda: T.check_identifiability_flags(a_ok, ("dense_flops",)))
+    record("M", "M8a_hidden_refused_without_allow_flag",
+           "[identifiability]" in m_a and "--allow-unidentifiable" in m_a and m_b == ""
+           and not os.listdir(base.ckpt_dir),
+           (m_a[:60] + "...") if m_a else "trained anyway", "SystemExit; passes with --allow-unidentifiable",
+           "raised in main() before any model is built; no checkpoint written")
+    a_c = _copy.copy(base); a_c.hide_order = True
+    m_c = refused(lambda: T.check_identifiability_flags(a_c, ("dense_cot",)))
+    w_c = T.SCMWorld(12, 5, 24, cot=True, hide_order=True)
+    es_ch = T.StratifiedEvalSet(w_c, n_per=100, seed=12345)
+    record("M", "M8b_cot_with_hidden_order_refused",
+           "[identifiability]" in m_c and es_ch.oracle_ceiling_all == 1.0 and es_ch.oracle_chain_all < 1.0,
+           f"answer ceiling {es_ch.oracle_ceiling_all:.3f}, gold-chain ceiling {es_ch.oracle_chain_all:.3f}",
+           "answer 1.0, chain < 1.0, SystemExit",
+           "the chain is emitted in TRUE topological order, which relabelled tokens do not determine")
+
+    # a world that hides its weights while claiming not to (the v8 defect) must be caught by the ORACLE
+    class SecretWeights(T.SCMWorld):
+        def sample(self, rng, batch):
+            self.edge_weights = "hidden"
+            try:
+                return super().sample(rng, batch)
+            finally:
+                self.edge_weights = "unit"
+    a_u = _copy.copy(base); a_u.edge_weights = "unit"
+    a_u.ckpt_dir, a_u.log_dir = tempfile.mkdtemp(), tempfile.mkdtemp()
+    orig_world = T.SCMWorld
+    T.SCMWorld = SecretWeights
+    try:
+        m_d = refused(lambda: T.run_one(a_u, "dense_flops", 0, cpu))
+    finally:
+        T.SCMWorld = orig_world
+    record("M", "M8c_oracle_guard_catches_a_world_that_hides_its_weights",
+           "[identifiability]" in m_d and "does not reach 1.0" in m_d,
+           (m_d[:70] + "...") if m_d else "trained anyway", "SystemExit before step 0",
+           "v8's defect re-created under a `unit` label: weights sampled, not in the tokens")
+
+    class NoisyArith(TK.ArithmeticTask):
+        def sample(self, rng, batch):
+            b = super().sample(rng, batch)
+            b["input_ids"][:, self.ans_start + self.ans_len - 1] = self.DIG0 + torch.from_numpy(
+                rng.integers(0, 10, size=batch))
+            return b
+    a_p = _copy.copy(base); a_p.task = "arith"
+    a_p.ckpt_dir, a_p.log_dir = tempfile.mkdtemp(), tempfile.mkdtemp()
+    orig_bt = T.build_task
+    T.build_task = lambda name, a_: NoisyArith(a_.arith_digits)
+    try:
+        m_e = refused(lambda: T.run_one(a_p, "dense_flops", 0, cpu))
+    finally:
+        T.build_task = orig_bt
+    record("M", "M8d_oracle_guard_covers_procedural_tasks", "[identifiability]" in m_e,
+           (m_e[:70] + "...") if m_e else "trained anyway", "SystemExit before step 0",
+           "an arithmetic task whose last answer digit is random is refused")
+
+    # --- M9: maze, sudoku, arith have no hidden parameter --------------------
+    def proc(task, n, bs=256):
+        rng = _np.random.default_rng(2026)
+        agg = {}
+        for _ in range(n // bs):
+            b = task.sample(rng, bs)
+            for nm, (acc, cnt) in TK.oracle_ceiling(task, b).items():
+                a = agg.setdefault(nm, [0.0, 0]); a[0] += acc * cnt; a[1] += cnt
+        return {nm: v[0] / v[1] for nm, v in agg.items()}, {nm: v[1] for nm, v in agg.items()}
+    s4 = TK.SudokuTask(4); s4.pool_size = 64
+    s9 = TK.SudokuTask(9); s9.pool_size = 16
+    for label, task, n in (("arith_4digit", TK.ArithmeticTask(4), 2048), ("maze_7x7", TK.MazeTask(7), 2048),
+                           ("sudoku_4x4", s4, 2048), ("sudoku_9x9", s9, 512)):
+        acc, cnt = proc(task, n)
+        record("M", f"M9_oracle_{label}", all(v == 1.0 for v in acc.values()) and len(acc) >= 3,
+               fmt(acc, cnt), "1.0 on every stratum",
+               "prompt-only solver (tokens before the first scored position); no hidden parameter")
+    mz = TK.MazeTask(5)
+    grid = [[mz.WALL] * 5 for _ in range(5)]
+    for r_, c_ in ((0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1), (2, 2)):     # a 4-cell ring
+        grid[r_][c_] = mz.OPEN
+    grid[0][0], grid[2][2] = mz.START, mz.GOAL
+    ring = [mz.BOS] + [v for row_ in grid for v in row_] + [mz.SEP]
+    su = TK.SudokuTask(4)
+    two = [su.BOS] + [su.BLANK] * 16 + [su.SEP]
+    record("M", "M9b_oracles_count_solutions_not_assume_one", mz.oracle(ring) is None and su.oracle(two) is None,
+           f"maze with two shortest paths -> {mz.oracle(ring)}; empty sudoku -> {su.oracle(two)}", "None, None",
+           "an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9")
+
+    # --- M10: v8 checkpoints still load (as hidden) ---------------------------
+    a_h = _copy.copy(base); a_h.edge_weights, a_h.allow_unidentifiable = "hidden", True
+    a_h.ckpt_dir, a_h.log_dir = tempfile.mkdtemp(), tempfile.mkdtemp()
+    a_h.steps, a_h.eval_every = 4, 2
+    res = T.run_one(a_h, "dense_flops", 0, cpu)
+    p9 = os.path.join(a_h.ckpt_dir, res["tag"] + "_latest.pt")
+    st = torch.load(p9, map_location="cpu", weights_only=False)
+    for k in ("edge_weights", "allow_unidentifiable", "oracle_samples", "gate"):   # flags v8 did not have
+        st["args"].pop(k, None)
+    st["args"]["harness_version"] = "v8"
+    v8_dir = tempfile.mkdtemp()
+    p8 = os.path.join(v8_dir, res["tag"][:-len("_w-hidden")] + "_latest.pt")       # v8 tags: no suffix
+    torch.save(st, p8)
+    rows_a = T.audit_checkpoint(p8, cpu, batch=64)
+    ind = {r["stratum"]: r for r in rows_a if r["eval_vars"] == a_h.toy_vars}
+    ok_a = (bool(rows_a) and all(r["harness"] == "v8" and r["edge_weights"] == "hidden" for r in rows_a)
+            and all(r["acc_true"] == r["acc_corrupt"] == r["acc_pad"] == r["acc_trunc"] for r in rows_a)
+            and ind["nondesc"]["oracle_ceiling"] == 1.0 and ind["hop1"]["oracle_ceiling"] < 1.0)
+    record("M", "M10a_v8_checkpoint_audits_as_hidden", ok_a,
+           f"{len(rows_a)} audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling "
+           f"{ind['hop1']['oracle_ceiling']:.2f}", "loads; ceiling reported",
+           "a checkpoint whose saved args predate --edge-weights")
+    a_r = _copy.copy(base); a_r.ckpt_dir, a_r.log_dir = v8_dir, tempfile.mkdtemp()
+    a_r.steps, a_r.eval_every = 4, 2
+    m_f = refused(lambda: T.run_one(a_r, "dense_flops", 0, cpu))                   # shown: same file name
+    a_r2 = _copy.copy(a_r); a_r2.edge_weights, a_r2.allow_unidentifiable, a_r2.steps = "hidden", True, 6
+    res2 = T.run_one(a_r2, "dense_flops", 0, cpu)
+    record("M", "M10b_v8_checkpoint_resumes_only_as_hidden",
+           "--edge-weights='hidden'" in m_f and "v8 checkpoint" in m_f and res2["steps_done"] == 6
+           and os.path.exists(os.path.join(v8_dir, res2["tag"] + "_latest.pt")),
+           f"shown run refused: {bool(m_f)}; hidden run continued 4 -> {res2['steps_done']} steps",
+           "refused under shown; continues under hidden --allow-unidentifiable")
+
+    # --- M11: logs ------------------------------------------------------------
+    import csv as _csv
+    ev = [f for f in os.listdir(a_h.log_dir) if f.startswith("eval_")]
+    with open(os.path.join(a_h.log_dir, ev[0]), newline="", encoding="utf-8") as fh:
+        erows = list(_csv.DictReader(fh))
+    ans = [r for r in erows if r["metric"] == "answer"]
+    ok_l = (bool(ans) and all(r["edge_weights"] == "hidden" and r["oracle_ceiling"] != "" for r in ans)
+            and all(float(r["oracle_ceiling"]) == 1.0 for r in ans if r["stratum"] in ("nondesc", "self")))
+    old = os.path.join(tempfile.mkdtemp(), "eval_x.csv")
+    with open(old, "w", newline="", encoding="utf-8") as fh:
+        fh.write("step,arm,acc\n0,dense,0.4\n")
+    redirected = T._csv_path_for(T.pathlib.Path(old), T.EVAL_FIELDS)
+    same = T._csv_path_for(T.pathlib.Path(os.path.join(a_h.log_dir, ev[0])), T.EVAL_FIELDS)
+    record("M", "M11_eval_csv_carries_oracle_ceiling", ok_l and redirected.name == "eval_x_v9.csv"
+           and same.name == ev[0],
+           f"{len(ans)} answer rows with edge_weights + oracle_ceiling; old-header file -> {redirected.name}",
+           "columns present; older CSVs never appended to")
+
+    # --- M12: --gate ----------------------------------------------------------
+    def grow(acc):
+        return [{"eval_vars": base.toy_vars, "n_loops": "", "metric": "answer", "stratum": s_, "acc": v,
+                 "wilson_lo": v - 0.01, "wilson_hi": min(1.0, v + 0.01), "n": 214}
+                for s_, v in (("nondesc", 1.0), ("self", 1.0), ("hop1", acc))]
+    a_g = _copy.copy(base); a_g.gate = "hop1:0.99"
+    g_pass = T.run_gates("dense_flops", grow(0.995), a_g)
+    g_fail = T.run_gates("dense_flops", grow(0.42), a_g)
+    bad = refused(lambda: T.main(["--task", "toy", "--gate", "hop9:0.99"]))
+    record("M", "M12_gate_flag", g_pass["gate_run"] == "pass" and g_fail["gate_run"] == "FAILED" and bool(bad),
+           f"0.995 -> {g_pass['gate_run']}; 0.42 -> {g_fail['gate_run']}; unknown stratum rejected: {bool(bad)}",
+           "pass / FAILED", "main() exits with status 3 when a gated run fails")
 
 
 # ===========================================================================
@@ -782,6 +1124,7 @@ def main():
     test_compute_decoupling(cfg)
     test_depth_extrapolation_and_init(cfg)
     test_causality_all_arms()
+    test_identifiability()
 
     n_pass = sum(r["pass"] for r in RESULTS)
     print(f"\n{'='*70}\n{n_pass}/{len(RESULTS)} checks passed")
@@ -799,12 +1142,15 @@ def main():
               "G": "Mixture of experts", "H": "World model",
               "I": "Gradient flow", "J": "Compute/parameter decoupling",
               "K": "Depth extrapolation and initialisation",
-              "L": "Causality of every arm (v8)"}
+              "L": "Causality of every arm on every task (v8; v9 adds sudoku, arith and both edge formats)",
+              "M": "Identifiability: a token-only oracle scores 1.0 on every stratum (v9)"}
     lines = ["# CARMA structural verification", "",
              f"`{cfg.name}` | torch {torch.__version__} | {meta['timestamp']}", "",
              f"**{n_pass} of {len(RESULTS)} checks passed.**", "",
              "Every check is weight-independent: it follows from the architecture, not from",
-             "training. The model is untrained, so nothing here speaks to reasoning quality.", ""]
+             "training. The model is untrained, so nothing here speaks to reasoning quality.",
+             "Section M checks the TASKS, not the model: whether each target is a function of",
+             "the tokens the model is given.", ""]
     for g, title in groups.items():
         rs = [r for r in RESULTS if r["group"] == g]
         if not rs:

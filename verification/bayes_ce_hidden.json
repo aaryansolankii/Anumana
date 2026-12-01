@@ -1,0 +1,34 @@
+{
+ "nondesc": {
+  "n": 809,
+  "bayes_ce": 0.001,
+  "bayes_acc": 1.0,
+  "frac_null_do": 0.1965
+ },
+ "self": {
+  "n": 516,
+  "bayes_ce": 0.001,
+  "bayes_acc": 1.0,
+  "frac_null_do": 0.1996
+ },
+ "hop1": {
+  "n": 522,
+  "bayes_ce": 1.1712,
+  "bayes_acc": 0.3927,
+  "frac_null_do": 0.1858
+ },
+ "hop2": {
+  "n": 512,
+  "bayes_ce": 1.2089,
+  "bayes_acc": 0.3672,
+  "frac_null_do": 0.1836
+ },
+ "hop3plus": {
+  "n": 502,
+  "bayes_ce": 1.1389,
+  "bayes_acc": 0.4163,
+  "frac_null_do": 0.2251
+ },
+ "ln5": 1.6094,
+ "single_path_ce": 1.109
+}

@@ -1,0 +1,57 @@
+CPU pilot (tiny preset, dense_flops pinned to 6 layers, N=6 K=5 E=6, hop1-only stream, batch 128, lr 1e-3, --edge-weights shown).
+STOPPED after step 1500 of 3000 (~1.5 s/step on this 4-core CPU). It is too small and too short to show anything about
+learnability at the planned scale. The hidden-weights twin was never started.
+
+training log (step, eval_lm = CE at the ANS cue, wall seconds):
+      0  10.864205  6.37
+    250  1.674816  427.7
+    500  1.605346  813.02
+    750  1.610304  1169.66
+   1000  1.622623  1479.48
+   1250  1.621764  1849.93
+   1500  1.600079  2167.77
+
+eval CSV as left on disk:
+step,examples_seen,arm,seed,lr,train_vars,eval_vars,ood,edge_order,hide_order,n_loops,train_loops,train_rebalance,train_strata,residual_init,loop_embed,n_slots,pos_enc,out_init,toy_supervision,harness,metric,stratum,n,acc,wilson_lo,wilson_hi,copy_baseline,chance,tokens_per_example,chain_tokens,params,flops_per_example,edge_weights,oracle_ceiling
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2107,0.1890,0.2341,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.1989,0.1613,0.2428,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2222,0.1753,0.2775,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.1880,0.1432,0.2430,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.2750,0.2178,0.3407,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+0,128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1800,0.1329,0.2391,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.1899,0.1692,0.2126,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.1798,0.1439,0.2224,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.1786,0.1362,0.2306,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.2051,0.1584,0.2614,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.1900,0.1417,0.2500,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+250,32128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.2050,0.1549,0.2663,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2027,0.1814,0.2259,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.2044,0.1663,0.2486,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2262,0.1789,0.2817,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.2051,0.1584,0.2614,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.1850,0.1373,0.2446,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+500,64128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1850,0.1373,0.2446,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2171,0.1951,0.2408,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.2343,0.1939,0.2803,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2183,0.1717,0.2733,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.2265,0.1775,0.2843,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.2000,0.1505,0.2609,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+750,96128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1900,0.1417,0.2500,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2107,0.1890,0.2341,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.1989,0.1613,0.2428,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2222,0.1753,0.2775,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.1880,0.1432,0.2430,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.2750,0.2178,0.3407,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1000,128128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1800,0.1329,0.2391,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2027,0.1814,0.2259,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.2044,0.1663,0.2486,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2262,0.1789,0.2817,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.2051,0.1584,0.2614,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.1850,0.1373,0.2446,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1250,160128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1850,0.1373,0.2446,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,all,1253,0.2107,0.1890,0.2341,0.3685,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,nondesc,367,0.1989,0.1613,0.2428,1.0000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,self,252,0.2222,0.1753,0.2775,0.2024,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop1,234,0.1880,0.1432,0.2430,0.2051,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop2,200,0.2750,0.2178,0.3407,0.2000,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000
+1500,192128,dense_flops,0,0.0010,6,6,0,shuffled,0,,,0,hop1,param_depth,,,rope,zero,answer,v9,answer,hop3plus,200,0.1800,0.1329,0.2391,0.2350,0.2000,33.0000,0,1481984,78160896.0000,shown,1.0000

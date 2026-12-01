@@ -5,6 +5,58 @@ THIS SCRIPT LAUNCHES NOTHING BY ITSELF. It is the runnable artifact; starting a
 run is a deliberate act (`python train.py --task text ...`).
 
 =============================================================================
+v9 -- IDENTIFIABLE TOY TASK (supersedes every v8 and earlier toy number; see
+methods_leak_note.md, "Second artefact"). The models are those of v8; the
+TASK changed:
+
+  * Up to v8, SCMWorld sampled edge weights W ~ U{1..K-1} and never wrote them
+    into the tokens. u_j absorbs any W, so the posterior over W given the
+    input is the prior, and every hop>=1 stratum had a Bayes ceiling near 0.4
+    (K=5). Every earlier dense "plateau" was that ceiling, not a baseline
+    weakness; the chain-of-thought targets depended on W in the same way.
+  * --edge-weights shown (default): each edge is the triple (VAR_i, VAR_j,
+    WGT_w) with K-1 new weight tokens; unused slots are PAD PAD PAD; T grows
+    by --toy-max-edges (N=12, E=24: 71 -> 95 tokens, model input 69 -> 93).
+    unit: W = A, v8 format. hidden: the v8 task, kept only so v8 checkpoints
+    load; training on it requires --allow-unidentifiable.
+  * IDENTIFIABILITY GUARD. `toy_oracle` is pure Python and reads only the
+    model-input tokens (a list of ints, parsed by its marker tokens; no
+    generator array, no offsets). Its per-stratum accuracy on the fixed eval
+    sets is printed at start-up and beside the copy baseline at every eval,
+    logged as `oracle_ceiling`, and must be exactly 1.0 on every stratum for
+    shown / unit or the run is refused. For hidden it is the Monte Carlo
+    Bayes ceiling (--oracle-samples draws of W from the prior, U re-abducted).
+    maze / sudoku / arith carry the same guard through tasks.oracle_exact
+    (prompt-only solvers that COUNT shortest paths and Sudoku solutions).
+    dense_cot's gold chain is checked the same way; under --hide-order its
+    order is not determined by the tokens and that combination is refused.
+  * --gate hop1:0.99 makes a run a pass/fail gate (process exit status 3).
+  * Kept from v8, unchanged: answer-free input, causal workspace, per-position
+    engine and halting, the causality guard, both GPU fixes, every v8 flag.
+  * v8 checkpoints: --audit loads them as hidden (its table gains
+    `oracle_ceiling`); --resume continues one only under --edge-weights hidden
+    --allow-unidentifiable. Tags gain _w-unit / _w-hidden; shown is untagged.
+    A CSV left by an earlier harness is never appended to (a _v9 file is
+    written beside it).
+
+v9 recipes (run_plan_v9.md, ~8 A100-hours). Phase 0 is a SANITY GATE: nothing
+else is launched until dense L24 reaches >= 0.99 on hop1.
+
+    COMMON="--task toy --preset small --batch 512 --toy-vars 12 --toy-values 5 \
+            --toy-max-edges 24 --edge-weights shown --eval-vars 20 --eval-per-stratum 200 \
+            --residual-init match --weight-decay 0.1 --warmup 300 \
+            --ckpt-dir ckpt_v9 --log-dir logs_v9"
+    # 0. gate (exit status 3 = stop and diagnose)
+    python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 \
+        --train-strata hop1 --lr 3e-4 --steps 4000 --eval-every 200 \
+        --converge-min-steps 4000 --gate hop1:0.99
+    # 1-5. the v8 recipes below with this $COMMON (run_plan_v9.md re-budgets
+    # them for the longer input and pins dense_registers at 42 layers)
+    python train.py --report logs_v9
+    python train.py --audit ckpt_v9/*_latest.pt --audit-out audit_v9.csv
+=============================================================================
+
+=============================================================================
 v8 -- LEAK-PROOF HARNESS (supersedes every earlier toy result; see
 methods_leak_note.md). What changed, for every arm and every task:
 
@@ -45,7 +97,8 @@ methods_leak_note.md). What changed, for every arm and every task:
     corrupted / PAD answer / truncated input, per-stratum Wilson intervals.
   Pre-v8 checkpoints cannot be resumed (aborts with a pointer to --audit).
 
-v8 recipes (run_plan_v8.md sizes them for ~8 A100-hours):
+v8 recipes (run_plan_v8.md sized them for ~8 A100-hours on the 69-token v8
+input; with v9's $COMMON they are phases 1-5 of run_plan_v9.md):
 
     COMMON="--task toy --preset small --batch 512 --toy-vars 12 --toy-values 5 \
             --toy-max-edges 24 --eval-vars 20 --eval-per-stratum 200 \
@@ -126,6 +179,8 @@ Every arm prints its parameter count, MEASURED forward FLOPs per example
 arm) and tokens per example at start-up, and logs them per row.
 
 FORMAT CONTROLS, applied identically to all arms:
+  --edge-weights shown|unit|hidden    (v9) whether the SCM's edge weights are
+                                      in the tokens; see the v9 block above
   --edge-order shuffled|topological   edge-list token order (default shuffled,
                                       the behaviour of every earlier run)
   --hide-order                        variables relabelled by a random
@@ -178,7 +233,7 @@ Every arm prints `residual init <mode>: n_res <n> scale <s>` and its loop
 embedding kind beside params/FLOPs; all four settings are stamped into every
 training and eval row. Resuming a checkpoint written under a different value of
 any of them (or of --r/--preset/--d-model/--n-core/--match-params/--edge-order/
---hide-order/--toy-vars) aborts with the offending flag named.
+--hide-order/--toy-vars/--edge-weights) aborts with the offending flag named.
 
 EVALUATION. A FIXED held-out set per world with >= --eval-per-stratum (200)
 examples in every hop stratum, oversampled at generation under --eval-seed
@@ -186,12 +241,15 @@ examples in every hop stratum, oversampled at generation under --eval-seed
 examples). Written in LONG format to logs/eval_<tag>.csv, one row per
 (step, eval_vars, stratum) with columns
 
-    n, acc, wilson_lo, wilson_hi, copy_baseline, chance,
+    n, acc, wilson_lo, wilson_hi, copy_baseline, chance, oracle_ceiling,
     tokens_per_example, chain_tokens, params, flops_per_example, ood,
-    n_loops, train_loops, train_rebalance, residual_init, loop_embed
+    n_loops, train_loops, train_rebalance, residual_init, loop_embed,
+    edge_weights
 
 `copy_baseline` is the accuracy of answering with the queried node's observed
-value (21-51% on multi-hop strata -- the real floor); `chance` is 1/K.
+value (21-51% on multi-hop strata -- the real floor); `chance` is 1/K;
+`oracle_ceiling` (v9) is the accuracy, on the same examples, of an oracle that
+reads only the model-input tokens -- 1.0 when the task is identifiable.
 --eval-vars 20 adds an out-of-distribution world (ood=1) evaluated with the
 same vocabulary; the training CSV carries only the per-world totals as
 eval_acc_N<n>. The old per-batch toy_acc_* columns remain for continuity but
@@ -204,7 +262,10 @@ CARMA's a_given / do_mask / do_values are PARSED BACK OUT of them by
 never reach the model. `SCMWorld.assert_parity` checks the decode against the
 generator on the first batch of every run and aborts on mismatch. The edge count
 is drawn uniformly from [0, --toy-max-edges] so every edge fits in the sequence
-and nothing is withheld. The single exception is --causal-supervision effect,
+and nothing is withheld -- since v9 that includes the edge WEIGHTS, which
+`SCMWorld.weight_tokens` parses back and assert_parity compares with the
+generator's. a_given stays the binary adjacency for every CARMA arm: the
+weights reach all arms the same way, as tokens. The single exception is --causal-supervision effect,
 which adds oracle effect-magnitude labels the other arms structurally cannot
 receive; it is OFF by default and stamped into every CSV row when on.
 
@@ -344,6 +405,7 @@ from __future__ import annotations
 import argparse
 import atexit
 import contextlib
+import heapq
 import multiprocessing as mp
 import csv
 import json
@@ -355,7 +417,7 @@ import signal
 import sys
 import time
 from dataclasses import asdict
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 import torch
@@ -370,12 +432,17 @@ try:
     from carma.primitives import RMSNorm, RotaryCache, build_stack, causal_mask
     from carma.workspace import GlobalWorkspace
     from carma.budget import count_parameters, count_flops, workspace_flops
-    from tasks import build_task, procedural_metrics
+    from tasks import build_task, procedural_metrics, oracle_exact as procedural_oracle_exact
 except ImportError as exc:  # pragma: no cover
     sys.exit(f"cannot import the `carma` package ({exc}).\n"
              "Put train.py next to the carma/ directory, or set PYTHONPATH to it.")
 
-HARNESS_VERSION = "v8"
+HARNESS_VERSION = "v9"
+# harness versions built with the causal workspace and per-position halting:
+# their checkpoints are not "legacy" (v8 ones load under --edge-weights hidden)
+CAUSAL_HARNESS_VERSIONS = ("v8", "v9")
+# how the toy SCM's edge weights reach the tokens (see SCMWorld)
+EDGE_WEIGHT_MODES = ("shown", "unit", "hidden")
 PROCEDURAL = ("sudoku", "maze", "arith")      # fresh-generated, no corpus
 ARMS = ("grounded", "ablated", "dense_params", "dense_flops",
         "dense_cot", "dense_workspace", "looped_stripped", "looped_untied",
@@ -447,9 +514,27 @@ class SCMWorld:
     world than the general case -- it is a grounding task, not a discovery task.
 
     Sequence layout (fixed length, so no padding logic downstream):
-        BOS GRAPH (VAR_i VAR_j) * E_max OBS (VAL_z0 .. VAL_zN) DO VAR_x VAL_v
+        BOS GRAPH (VAR_i VAR_j WGT_w) * E_max OBS (VAL_z0 .. VAL_zN) DO VAR_x VAL_v
         QRY VAR_y ANS VAL_a EOS
-    Unused edge slots are filled with PAD PAD.
+    Unused edge slots are filled with PAD PAD PAD.
+
+    EDGE WEIGHTS (v9). Up to v8 the weights w_ij ~ U{1..K-1} were sampled but
+    never written into the tokens: the edge list carried (VAR_i, VAR_j) only.
+    Because u_j is uniform on Z_K and absorbs any weight, every W is consistent
+    with the observed values through exactly one U, so the posterior over W
+    given the input equals the prior and the answer on every hop>=1 stratum is
+    NOT a function of the input (Bayes ceiling ~0.4 at K=5; see
+    methods_leak_note.md, second artefact). `edge_weights` selects:
+      shown   (default) each edge is the triple (VAR_i, VAR_j, WGT_w); K-1
+              weight tokens are appended to the vocabulary after the values.
+              The sequence grows by E_max tokens.
+      unit    every weight is 1 (W = A). Token format and vocabulary = v8.
+      hidden  the v8 behaviour (weights sampled, not shown), kept ONLY so v8
+              checkpoints load and can be audited. Unidentifiable; train.py
+              refuses to train on it without --allow-unidentifiable.
+    W is drawn from the generator in all three modes, so one seed gives the
+    same graphs, interventions, queries and hop strata in each; `shown` and
+    `hidden` also share the observed values and the answers.
 
     INFORMATION PARITY. The edge count is drawn uniformly from [0, E_max] and
     the edges are then sampled without replacement, so every edge of the true
@@ -464,7 +549,8 @@ class SCMWorld:
 
     def __init__(self, n_vars: int = 12, n_values: int = 5, max_edges: int = 24,
                  vocab_vars: Optional[int] = None, edge_order: str = "shuffled",
-                 hide_order: bool = False, cot: bool = False, cot_layout: str = "compact"):
+                 hide_order: bool = False, cot: bool = False, cot_layout: str = "compact",
+                 edge_weights: str = "shown"):
         """
         vocab_vars  size of the VARIABLE token block. Defaults to n_vars. Pass the
                     LARGEST world you will evaluate on so that a model trained on
@@ -490,7 +576,10 @@ class SCMWorld:
         """
         assert edge_order in ("shuffled", "topological"), edge_order
         assert cot_layout in ("compact", "fixed"), cot_layout
+        assert edge_weights in EDGE_WEIGHT_MODES, edge_weights
         self.cot_layout = cot_layout
+        self.edge_weights = edge_weights
+        self.edge_width = 3 if edge_weights == "shown" else 2      # tokens per edge slot
         self.N, self.K, self.E = n_vars, n_values, max_edges
         self.NV = vocab_vars or n_vars
         assert self.NV >= n_vars, "vocab_vars must cover n_vars"
@@ -499,10 +588,16 @@ class SCMWorld:
         self.GRAPH, self.OBS, self.DO, self.QRY, self.ANS, self.CHAIN = 3, 4, 5, 6, 7, 8
         self.VAR0 = 9
         self.VAL0 = 9 + self.NV
-        self.vocab_size = 9 + self.NV + n_values
-        # explicit offsets so the decoders cannot drift from the encoder
+        # weight tokens: WGT_w = WGT0 + w - 1 for w in 1..K-1. The block exists
+        # only when weights are shown, so `unit` and `hidden` keep the v8
+        # vocabulary and v8 checkpoints keep their embedding shape.
+        self.WGT0 = 9 + self.NV + n_values
+        self.n_wgt = (n_values - 1) if edge_weights == "shown" else 0
+        self.vocab_size = 9 + self.NV + n_values + self.n_wgt
+        # explicit offsets so the decoders cannot drift from the encoder; every
+        # later offset derives from off_obs, so the E extra tokens shift them all
         self.off_graph = 2                                   # after BOS, GRAPH
-        self.off_obs = self.off_graph + 2 * max_edges + 1     # after OBS marker
+        self.off_obs = self.off_graph + self.edge_width * max_edges + 1   # after OBS marker
         self.off_do = self.off_obs + n_vars                   # the DO marker
         self.off_qry = self.off_do + 3                        # the QRY marker
         # chain block: CHAIN marker + up to N (VAR, VAL) pairs, PAD-filled
@@ -534,6 +629,9 @@ class SCMWorld:
                 sel = rng.choice(self.max_possible_edges, size=int(m[b]), replace=False)
                 A[b, self._pairs[sel, 0], self._pairs[sel, 1]] = True
         W = rng.integers(1, K, size=(B, N, N)) * A
+        if self.edge_weights == "unit":
+            # the draw above is kept so the random stream is mode-independent
+            W = A.astype(W.dtype)
 
         U = rng.integers(0, K, size=(B, N))
         Z = np.zeros((B, N), dtype=np.int64)
@@ -571,10 +669,14 @@ class SCMWorld:
                 order = np.lexsort((dst, src))                # sorted by TRUE (src, dst)
             else:
                 order = rng.permutation(len(src))
+            ew = self.edge_width
             for s_, idx in enumerate(order):
-                ids[b, c + 2 * s_] = self.VAR0 + lab[b, src[idx]]
-                ids[b, c + 2 * s_ + 1] = self.VAR0 + lab[b, dst[idx]]
-        c += 2 * self.E
+                ids[b, c + ew * s_] = self.VAR0 + lab[b, src[idx]]
+                ids[b, c + ew * s_ + 1] = self.VAR0 + lab[b, dst[idx]]
+                if ew == 3:                                   # the weight, in the tokens
+                    ids[b, c + ew * s_ + 2] = self.WGT0 + W[b, src[idx], dst[idx]] - 1
+        c += self.edge_width * self.E
+        assert c == self.off_obs - 1, (c, self.off_obs)
         ids[:, c] = self.OBS; c += 1
         # observed values are listed in LABEL order: slot j holds the value of
         # the variable whose label is j
@@ -616,11 +718,14 @@ class SCMWorld:
         # ground truth handed to the causal engine (label space, like the tokens)
         effect = np.abs(Zc - Z).astype(np.float32) / max(1, K - 1)   # (B, N) true order
         A_lab = np.zeros_like(A)
+        W_lab = np.zeros_like(W)
         for b in range(B):
             A_lab[b] = A[b][inv[b]][:, inv[b]]
+            W_lab[b] = W[b][inv[b]][:, inv[b]]
         return {
             "input_ids": torch.from_numpy(ids),
             "A": torch.from_numpy(A_lab.astype(np.float32)),            # LABEL space
+            "W": torch.from_numpy(W_lab.astype(np.int64)),              # LABEL space, 0 = no edge
             "A_true": torch.from_numpy(A.astype(np.float32)),           # true order
             "labels": torch.from_numpy(lab),
             "obs_values": torch.from_numpy(Z_lab),                      # label order
@@ -696,18 +801,43 @@ class SCMWorld:
         `n_out` >= N pads the matrix, so a model whose causal engine was sized
         for the largest world receives a consistently shaped input."""
         B = ids.shape[0]
-        N, V0 = self.N, self.VAR0
-        n_out = n_out or N
-        seg = ids[:, self.off_graph:self.off_graph + 2 * self.E]
-        src = seg[:, 0::2] - V0
-        dst = seg[:, 1::2] - V0
-        valid = (src >= 0) & (src < N) & (dst >= 0) & (dst < N)
+        n_out = n_out or self.N
+        src, dst, _, valid = self._edge_slots(ids)
         A = torch.zeros(B, n_out, n_out, device=ids.device, dtype=torch.float32)
         b_idx = torch.arange(B, device=ids.device)[:, None].expand_as(src)
-        s_ = torch.where(valid, src, torch.zeros_like(src))
-        d_ = torch.where(valid, dst, torch.zeros_like(dst))
-        A[b_idx[valid], s_[valid], d_[valid]] = 1.0
+        A[b_idx[valid], src[valid], dst[valid]] = 1.0
         return A
+
+    def _edge_slots(self, ids: torch.Tensor):
+        """The GRAPH block as (src, dst, weight, valid), each (B, E), label
+        space. A slot is valid when its variable tokens -- and, when weights
+        are shown, its weight token -- are in range (PAD slots are not)."""
+        ew, N = self.edge_width, self.N
+        seg = ids[:, self.off_graph:self.off_graph + ew * self.E]
+        src = seg[:, 0::ew] - self.VAR0
+        dst = seg[:, 1::ew] - self.VAR0
+        valid = (src >= 0) & (src < N) & (dst >= 0) & (dst < N)
+        if self.edge_weights == "shown":
+            wgt = seg[:, 2::ew] - self.WGT0 + 1
+            valid = valid & (wgt >= 1) & (wgt < self.K)
+        else:
+            wgt = torch.ones_like(src)                        # unit; meaningless for `hidden`
+        return src, dst, wgt, valid
+
+    def weight_tokens(self, ids: torch.Tensor, n_out: Optional[int] = None) -> torch.Tensor:
+        """Parse the GRAPH section into the integer weight matrix (B, n_out,
+        n_out), label space, 0 = no edge. `shown`: read from the WGT tokens;
+        `unit`: the adjacency. `hidden`: the weights are not in the tokens, so
+        there is nothing to parse and this raises."""
+        if self.edge_weights == "hidden":
+            raise ValueError("--edge-weights hidden: the weights are not in the tokens")
+        B = ids.shape[0]
+        n_out = n_out or self.N
+        src, dst, wgt, valid = self._edge_slots(ids)
+        W = torch.zeros(B, n_out, n_out, device=ids.device, dtype=torch.long)
+        b_idx = torch.arange(B, device=ids.device)[:, None].expand_as(src)
+        W[b_idx[valid], src[valid], dst[valid]] = wgt[valid]
+        return W
 
     def intervention_tokens(self, ids: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """Parse `DO VAR_x VAL_v` back into (node label, value). Both (B,)."""
@@ -736,6 +866,47 @@ class SCMWorld:
         assert torch.equal(v_dec, batch["do_value"]), "decoded do-value mismatch"
         assert torch.equal(self.observed_tokens(ids), batch["obs_values"]), "decoded obs mismatch"
         assert torch.equal(self.query_tokens(ids), batch["query"]), "decoded query mismatch"
+        if self.edge_weights != "hidden":
+            assert torch.equal(self.weight_tokens(ids), batch["W"]), "decoded edge weights != generator weights"
+
+    # ------------------------------------------------------------------
+    # v9 identifiability guard: an oracle that reads the model input only
+    # ------------------------------------------------------------------
+    def token_spec(self) -> "TokenSpec":
+        """The token-id layout -- all the oracle is told about this world."""
+        return TokenSpec(PAD=self.PAD, GRAPH=self.GRAPH, OBS=self.OBS, DO=self.DO, QRY=self.QRY,
+                         VAR0=self.VAR0, NV=self.NV, VAL0=self.VAL0, K=self.K, WGT0=self.WGT0,
+                         edge_weights=self.edge_weights)
+
+    def oracle_input(self, ids: torch.Tensor, ans_cue: torch.Tensor) -> torch.Tensor:
+        """What the oracle may read: the MODEL INPUT. Non-CoT arms: the
+        sequence truncated at the ANS cue (`model_input`). CoT: the free-running
+        input, i.e. the prefix through the CHAIN marker -- the gold chain is a
+        training target (it contains the answer whenever the queried node is
+        affected), so the oracle must not see it."""
+        x = self.model_input(ids, ans_cue)
+        return x[:, :self.off_chain + 1] if self.cot else x
+
+    def oracle_answers(self, batch: dict, n_samples: int = 64, seed: int = 0):
+        """Run the token-only oracle on every example of `batch`.
+        -> (predicted answer (B,) long, chain_ok (B,) bool or None).
+        chain_ok (CoT worlds): the oracle's chain equals the gold chain token
+        for token, i.e. the chain TARGETS are determined by the input too."""
+        spec = self.token_spec()
+        rows = self.oracle_input(batch["input_ids"], batch["ans_cue"]).tolist()
+        gold = batch["input_ids"].tolist() if self.cot else None
+        n_chain = batch["chain_len"].tolist() if self.cot else None
+        pred, chain_ok = [], []
+        for i, row in enumerate(rows):
+            r = toy_oracle(spec, row, n_samples=n_samples, seed=seed * 1_000_003 + i)
+            pred.append(r["answer"])
+            if self.cot:
+                g = gold[i][self.off_chain + 1:self.off_chain + 1 + 2 * n_chain[i]]
+                mine = None if r["chain"] is None else \
+                    [t for j, val in r["chain"] for t in (self.VAR0 + j, self.VAL0 + val)]
+                chain_ok.append(mine == g)
+        return (torch.tensor(pred, dtype=torch.long),
+                torch.tensor(chain_ok, dtype=torch.bool) if self.cot else None)
 
     # ------------------------------------------------------------------
     @staticmethod
@@ -848,6 +1019,139 @@ class SCMWorld:
         s[hop == 2] = 3
         s[hop >= 3] = 4
         return s
+
+
+# ===========================================================================
+# v9: the identifiability oracle. PURE PYTHON, MODEL-INPUT TOKENS ONLY.
+# ===========================================================================
+class TokenSpec(NamedTuple):
+    """Token ids of the toy format. The oracle receives this and a list of
+    ints -- no generator array, no world object, no offsets."""
+    PAD: int
+    GRAPH: int
+    OBS: int
+    DO: int
+    QRY: int
+    VAR0: int
+    NV: int
+    VAL0: int
+    K: int
+    WGT0: int
+    edge_weights: str
+
+
+def oracle_parse(spec: TokenSpec, tokens) -> dict:
+    """Parse one model input by its MARKER tokens (not by offsets, so the
+    oracle is independent of SCMWorld's offset bookkeeping):
+        ... GRAPH <edge slots, PAD-filled> OBS <one value per variable> DO VAR VAL QRY VAR ...
+    Nothing after the queried variable is read. The world size is the number
+    of observed values. Raises ValueError on a malformed input."""
+    t = [int(v) for v in tokens]
+    try:
+        g, o, d, q = (t.index(m) for m in (spec.GRAPH, spec.OBS, spec.DO, spec.QRY))
+    except ValueError:
+        raise ValueError("a section marker is missing from the input")
+    if not (g < o < d < q) or q + 1 >= len(t) or d + 2 >= q:
+        raise ValueError("sections out of order")
+    obs = [v - spec.VAL0 for v in t[o + 1:d]]
+    n = len(obs)
+    if n == 0 or any(not 0 <= v < spec.K for v in obs):
+        raise ValueError("bad observed-value block")
+    width = 3 if spec.edge_weights == "shown" else 2
+    seg = [v for v in t[g + 1:o] if v != spec.PAD]
+    if len(seg) % width:
+        raise ValueError("edge block is not a whole number of slots")
+    edges = []
+    for i in range(0, len(seg), width):
+        a, b = seg[i] - spec.VAR0, seg[i + 1] - spec.VAR0
+        if not (0 <= a < n and 0 <= b < n):
+            raise ValueError("edge endpoint out of range")
+        if spec.edge_weights == "shown":
+            w = seg[i + 2] - spec.WGT0 + 1
+            if not 1 <= w < spec.K:
+                raise ValueError("edge weight out of range")
+        else:
+            w = 1 if spec.edge_weights == "unit" else None    # hidden: not in the tokens
+        edges.append((a, b, w))
+    x, v, y = t[d + 1] - spec.VAR0, t[d + 2] - spec.VAL0, t[q + 1] - spec.VAR0
+    if not (0 <= x < n and 0 <= y < n and 0 <= v < spec.K):
+        raise ValueError("bad do()/query")
+    return {"n": n, "edges": edges, "obs": obs, "x": x, "v": v, "y": y}
+
+
+def oracle_solve(K: int, n: int, edges, obs, x: int, v: int, y: int):
+    """Pearl's three steps over Z_K from parsed tokens: topological sort of the
+    edge list (so hidden labels are handled), abduction u_j = z_j - sum w z_pa,
+    surgery on x, propagation. -> (answer, chain) where chain lists (label,
+    post-intervention value) for x and its descendants in ascending label."""
+    parents = [[] for _ in range(n)]
+    children = [[] for _ in range(n)]
+    indeg = [0] * n
+    for a, b, w in edges:
+        parents[b].append((a, w))
+        children[a].append(b)
+        indeg[b] += 1
+    ready = [j for j in range(n) if indeg[j] == 0]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        j = heapq.heappop(ready)
+        order.append(j)
+        for c in children[j]:
+            indeg[c] -= 1
+            if indeg[c] == 0:
+                heapq.heappush(ready, c)
+    if len(order) != n:
+        raise ValueError("the edge list is cyclic")
+    u = [(obs[j] - sum(w * obs[i] for i, w in parents[j])) % K for j in range(n)]
+    zc = [0] * n
+    affected = [False] * n
+    for j in order:
+        if j == x:
+            zc[j], affected[j] = v, True
+        else:
+            zc[j] = (sum(w * zc[i] for i, w in parents[j]) + u[j]) % K
+            affected[j] = any(affected[i] for i, _ in parents[j])
+    return zc[y], [(j, zc[j]) for j in range(n) if affected[j]]
+
+
+def toy_oracle(spec: TokenSpec, tokens, n_samples: int = 64, seed: int = 0) -> dict:
+    """The answer computed from ONE model input (a list of token ids).
+
+    shown / unit: exact, so its accuracy is 1.0 on every stratum iff the task
+    is identifiable from its tokens.
+    hidden: the weights are not in the input. The oracle is then the Bayes
+    predictor estimated by Monte Carlo: W is resampled from its prior
+    U{1..K-1} `n_samples` times, U is re-abducted to fit the observed values
+    each time, and the most frequent answer is returned (ties -> smallest).
+    Its accuracy estimates the ceiling any model can reach."""
+    p = oracle_parse(spec, tokens)
+    if spec.edge_weights != "hidden":
+        ans, chain = oracle_solve(spec.K, p["n"], p["edges"], p["obs"], p["x"], p["v"], p["y"])
+        return {"answer": ans, "chain": chain, "p": 1.0}
+    rnd = random.Random(seed)
+    tally = [0] * spec.K
+    for _ in range(max(1, n_samples)):
+        e = [(a, b, rnd.randint(1, spec.K - 1)) for a, b, _ in p["edges"]]
+        tally[oracle_solve(spec.K, p["n"], e, p["obs"], p["x"], p["v"], p["y"])[0]] += 1
+    best = max(range(spec.K), key=lambda a: (tally[a], -a))
+    return {"answer": best, "chain": None, "p": tally[best] / max(1, n_samples)}
+
+
+def identifiability_report(world: "SCMWorld", seed: int = 12345, n: int = 2048,
+                           n_samples: int = 64) -> Tuple[dict, dict]:
+    """(per-stratum oracle accuracy, per-stratum n) on `n` native draws.
+    Used when no fixed eval set exists; the eval sets carry their own."""
+    b = world.sample(np.random.default_rng(seed), n)
+    pred, _ = world.oracle_answers(b, n_samples=n_samples, seed=seed)
+    hit = (pred == b["answer"]).float()
+    strat = SCMWorld.strata(b["hop"])
+    acc, cnt = {}, {}
+    for i, nm in enumerate(SCMWorld.stratum_names()):
+        m = strat == i
+        cnt[nm] = int(m.sum())
+        acc[nm] = float(hit[m].mean()) if cnt[nm] else float("nan")
+    return acc, cnt
 
 
 def wilson_interval(k: int, n: int, z: float = 1.96) -> Tuple[float, float]:
@@ -1005,6 +1309,10 @@ class StratifiedEvalSet:
         copy baseline  -- accuracy of answering with the queried node's OBSERVED
                           value (the floor a copying model achieves; 21-51% on
                           multi-hop strata, far above 1/K),
+        oracle ceiling -- (v9) accuracy of `toy_oracle`, which reads ONLY the
+                          model-input tokens. Exactly 1.0 on every stratum when
+                          the task is identifiable (shown / unit); the Monte
+                          Carlo Bayes ceiling (~0.4 on hop strata) for hidden,
         chance floor   -- 1/K.
 
     `n_per` is a floor; strata that are common in the generator will have more.
@@ -1012,7 +1320,7 @@ class StratifiedEvalSet:
 
     def __init__(self, world: "SCMWorld", n_per: int = 200, seed: int = 12345,
                  batch: int = 512, max_draws: int = 2000, only: Optional[List[str]] = None,
-                 legacy_early_stop: bool = False):
+                 legacy_early_stop: bool = False, oracle_samples: int = 64):
         """max_draws (v8: 2000 batches, was 400) bounds generation; hop3plus is
         the scarce stratum. `only` restricts the set to the named strata (the
         convergence monitor keeps just the hardest one).
@@ -1064,6 +1372,17 @@ class StratifiedEvalSet:
         self.copy_baseline = {nm: float(copy_hit[self.strat == i].mean()) if self.counts[nm] else float("nan")
                               for i, nm in enumerate(self.names)}
         self.chance = 1.0 / world.K
+        # v9: what a perfect reader of the MODEL INPUT scores on this very set
+        o_pred, chain_ok = world.oracle_answers(self.data, n_samples=oracle_samples, seed=seed)
+        o_hit = (o_pred == self.data["answer"]).float()
+        self.oracle_ceiling = {nm: float(o_hit[self.strat == i].mean()) if self.counts[nm] else float("nan")
+                               for i, nm in enumerate(self.names)}
+        self.oracle_ceiling_all = float(o_hit.mean())
+        self.oracle_chain = None
+        if chain_ok is not None:                    # CoT: are the chain TARGETS determined too?
+            self.oracle_chain = {nm: float(chain_ok[self.strat == i].float().mean()) if self.counts[nm]
+                                 else float("nan") for i, nm in enumerate(self.names)}
+            self.oracle_chain_all = float(chain_ok.float().mean())
 
     def batches(self, batch: int, device):
         for i in range(0, self.n, batch):
@@ -1086,6 +1405,7 @@ class StratifiedEvalSet:
             row[f"{prefix}wilson_lo_{nm}"] = f"{lo:.4f}"
             row[f"{prefix}wilson_hi_{nm}"] = f"{hi:.4f}"
             row[f"{prefix}copy_{nm}"] = f"{self.copy_baseline[nm]:.4f}"
+            row[f"{prefix}oracle_{nm}"] = f"{self.oracle_ceiling[nm]:.4f}"
             row[f"{prefix}chance_{nm}"] = f"{self.chance:.4f}"
         return row
 
@@ -1761,8 +2081,30 @@ def _dense_flops(bb: BackboneConfig, n_layers: int, T: int) -> float:
 def is_legacy(args) -> bool:
     """True for argument sets saved by a pre-v8 harness (no harness_version).
     Legacy configs rebuild the NON-causal workspace and pooled halting so the
-    audit can load their weights; nothing else may build them."""
-    return getattr(args, "harness_version", "v7") != HARNESS_VERSION
+    audit can load their weights; nothing else may build them. v8 and v9 share
+    the causal architecture (v9 changed the toy TASK, not the models)."""
+    return getattr(args, "harness_version", "v7") not in CAUSAL_HARNESS_VERSIONS
+
+
+def check_identifiability_flags(args, arms=()) -> None:
+    """Refuse, before anything is built, the toy configurations whose targets
+    are not a function of the model input. --allow-unidentifiable overrides."""
+    if getattr(args, "task", "toy") != "toy" or getattr(args, "allow_unidentifiable", False):
+        return
+    if getattr(args, "edge_weights", "shown") == "hidden":
+        raise SystemExit(
+            "[identifiability] --edge-weights hidden: the SCM's edge weights are sampled but never "
+            "written into the tokens, so on every hop>=1 stratum the answer is not a function of the "
+            "input (Bayes ceiling ~0.4 at K=5; methods_leak_note.md, second artefact). The mode exists "
+            "only so v8 checkpoints load. Refusing to train. Use --edge-weights shown (default) or unit; "
+            "pass --allow-unidentifiable to run it anyway (e.g. to continue a v8 run), or --audit CKPT "
+            "to score an old checkpoint.")
+    if "dense_cot" in arms and getattr(args, "hide_order", False):
+        raise SystemExit(
+            "[identifiability] dense_cot with --hide-order: the oracle chain lists the affected "
+            "variables in TRUE topological order, which the relabelled tokens do not determine, so the "
+            "chain targets (not the answer) are unidentifiable. Refusing to train; drop --hide-order "
+            "for the CoT arm or pass --allow-unidentifiable.")
 
 
 def build_config(args, world, max_seq_len: Optional[int] = None) -> CarmaConfig:
@@ -1965,11 +2307,27 @@ CSV_FIELDS = [
     "examples_seen", "lr_peak", "train_strata", "toy_supervision", "out_init", "pos_enc",
     "n_slots", "workspace_causal", "monitor_acc", "loop_state_rms", "loop_update_rms",
     "loop_cos_final", "harness",
+    # v9
+    "edge_weights",
 ]
+
+
+def _csv_path_for(path: pathlib.Path, fields: List[str]) -> pathlib.Path:
+    """`path`, unless a file is already there with a DIFFERENT header (written
+    by an earlier harness). Appending rows with other columns would corrupt it,
+    so this harness then writes beside it as <stem>_<HARNESS_VERSION>.csv and
+    leaves the old file untouched."""
+    if path.exists() and path.stat().st_size > 0:
+        with open(path, newline="", encoding="utf-8") as fh:
+            head = next(csv.reader(fh), [])
+        if head != list(fields):
+            return path.with_name(f"{path.stem}_{HARNESS_VERSION}{path.suffix}")
+    return path
 
 
 class CsvLogger:
     def __init__(self, path: pathlib.Path, resumed: bool):
+        path = _csv_path_for(path, CSV_FIELDS)
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
@@ -2220,6 +2578,11 @@ class ProceduralEvalSet:
         self.data = {k: torch.cat(v, 0) for k, v in keep.items()}
         self.n = int(self.data["stratum"].shape[0])
         self.counts = {nm: int((self.data["stratum"] == i).sum()) for i, nm in enumerate(self.names)}
+        # v9: exact-match of the task's prompt-only oracle on this very set
+        o_hit = procedural_oracle_exact(task, self.data).float()
+        self.oracle_ceiling = {nm: float(o_hit[self.data["stratum"] == i].mean()) if self.counts[nm]
+                               else float("nan") for i, nm in enumerate(self.names)}
+        self.oracle_ceiling_all = float(o_hit.mean())
 
     @torch.no_grad()
     def score(self, model, arm, cfg, args, device, n_loops=None, batch: int = 256):
@@ -2262,11 +2625,16 @@ def run_tag(task: str, arm: str, seed: int, args) -> str:
         tag += f"_L{args.dense_layers}"
     if getattr(args, "ws_mlp", "slot") != "slot":
         tag += f"_wsmlp-{args.ws_mlp}"
+    # v9: the edge-weight mode defines the TASK. `shown` (the default) is
+    # untagged; args saved before the flag existed had hidden weights.
+    if task == "toy" and getattr(args, "edge_weights", "hidden") != "shown":
+        tag += f"_w-{getattr(args, 'edge_weights', 'hidden')}"
     return tag
 
 
 def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     task = args.task
+    check_identifiability_flags(args, (arm,))
     eval_worlds, eval_sets, proc_eval, monitor = {}, {}, None, None
     if task == "toy":
         # one vocabulary sized for the LARGEST world, shared by train and eval
@@ -2274,7 +2642,8 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
         vocab_vars = max(eval_sizes)
         fmt = dict(edge_order=args.edge_order, hide_order=args.hide_order,
                    cot=(arm == "dense_cot"), vocab_vars=vocab_vars,
-                   cot_layout=getattr(args, "cot_layout", "compact"))
+                   cot_layout=getattr(args, "cot_layout", "compact"),
+                   edge_weights=args.edge_weights)
         world = SCMWorld(args.toy_vars, args.toy_values, args.toy_max_edges, **fmt)
         for n in eval_sizes:
             # edge budget scales with the world so density stays comparable
@@ -2324,12 +2693,64 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     if task == "toy" and args.eval_per_stratum > 0:
         for n, w in eval_worlds.items():
             eval_sets[n] = StratifiedEvalSet(w, n_per=args.eval_per_stratum, seed=args.eval_seed,
-                                             max_draws=args.eval_max_draws)
+                                             max_draws=args.eval_max_draws,
+                                             oracle_samples=args.oracle_samples)
         print("  [eval] fixed sets: " + "; ".join(
             f"N={n}: {es.n} ex, strata {es.counts} ({es.draws:,} draws)" for n, es in eval_sets.items()), flush=True)
     elif task in PROCEDURAL and args.eval_per_stratum > 0:
         proc_eval = ProceduralEvalSet(world, args.eval_per_stratum, args.eval_seed)
         print(f"  [eval] fixed {task} set: {proc_eval.n} ex, strata {proc_eval.counts}", flush=True)
+
+    # ---- v9 identifiability guard: a perfect reader of the MODEL INPUT must
+    # score exactly 1.0 on every stratum, or the task (not the model) caps
+    # the accuracy. A hard error, like the causality guard.
+    if task == "toy":
+        if eval_sets:
+            ceil = {n: (es.oracle_ceiling, es.counts) for n, es in eval_sets.items()}
+        else:
+            ceil = {world.N: identifiability_report(world, args.eval_seed, 2048, args.oracle_samples)}
+        for n, (oc, cnt) in ceil.items():
+            print(f"  [oracle] N={n} ceiling of a token-only oracle (edge weights {world.edge_weights}"
+                  + (f"; Monte Carlo over the weight prior, {args.oracle_samples} samples"
+                     if world.edge_weights == "hidden" else "") + "): "
+                  + "  ".join(f"{nm} {oc[nm]:.3f} (n={cnt[nm]})" for nm in oc if cnt[nm]), flush=True)
+        meta["edge_weights"] = world.edge_weights
+        meta["oracle_ceiling"] = {nm: round(v, 4) for nm, v in ceil[world.N][0].items() if ceil[world.N][1][nm]}
+        short = {f"N={n}/{nm}": round(v, 4) for n, (oc, cnt) in ceil.items()
+                 for nm, v in oc.items() if cnt[nm] and v < 1.0}
+        if short and world.edge_weights != "hidden":
+            raise SystemExit(f"[identifiability] {arm} on --task toy --edge-weights {world.edge_weights}: an oracle "
+                             f"that reads only the model-input tokens does not reach 1.0 on {short}. The "
+                             f"target is not a function of the input; refusing to train.")
+        if short:
+            print(f"  [oracle] WARNING unidentifiable task (--allow-unidentifiable): no model can exceed "
+                  f"{short} in expectation; do not report these strata as a baseline weakness", flush=True)
+        if world.cot and eval_sets:
+            c_short = {f"N={n}/{nm}": round(v, 4) for n, es in eval_sets.items()
+                       for nm, v in (es.oracle_chain or {}).items() if es.counts[nm] and v < 1.0}
+            meta["oracle_chain_ceiling"] = round(eval_sets[world.N].oracle_chain_all, 4)
+            print(f"  [oracle] CoT chain targets reproduced from the input tokens: "
+                  f"{meta['oracle_chain_ceiling']:.3f} (exact chain match, in-distribution set)", flush=True)
+            if c_short and not args.allow_unidentifiable:
+                raise SystemExit(f"[identifiability] dense_cot: the gold chain is not determined by the input "
+                                 f"tokens on {c_short}; refusing to train.")
+    elif task in PROCEDURAL:
+        if proc_eval is not None:
+            oc, cnt = proc_eval.oracle_ceiling, proc_eval.counts
+        else:
+            pb_ = world.sample(np.random.default_rng(args.eval_seed), 256)
+            o_hit = procedural_oracle_exact(world, pb_).float()
+            names_ = list(world.stratum_names())
+            cnt = {nm: int((pb_["stratum"] == i).sum()) for i, nm in enumerate(names_)}
+            oc = {nm: float(o_hit[pb_["stratum"] == i].mean()) if cnt[nm] else float("nan")
+                  for i, nm in enumerate(names_)}
+        print(f"  [oracle] {task} ceiling of a prompt-only oracle: "
+              + "  ".join(f"{nm} {oc[nm]:.3f} (n={cnt[nm]})" for nm in oc if cnt[nm]), flush=True)
+        meta["oracle_ceiling"] = {nm: round(v, 4) for nm, v in oc.items() if cnt[nm]}
+        short = {nm: round(v, 4) for nm, v in oc.items() if cnt[nm] and v < 1.0}
+        if short and not args.allow_unidentifiable:
+            raise SystemExit(f"[identifiability] --task {task}: a prompt-only oracle does not reach 1.0 on "
+                             f"{short}; the task has a parameter that is not in its tokens. Refusing to train.")
 
     # ---- convergence monitor: a SEPARATE fixed set (never the reported one) -
     hardest = None
@@ -2381,15 +2802,32 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
 
     if args.resume == "auto":
         state = ckpt.load_latest(device)
+        src_path = ckpt.path()
+        if state is None and task == "toy" and args.edge_weights == "hidden" and tag.endswith("_w-hidden"):
+            # a v8 run of the same definition: v8 tags carry no _w-hidden suffix
+            v8_path = ckpt.dir / f"{tag[:-len('_w-hidden')]}_latest.pt"
+            if v8_path.exists():
+                state, src_path = torch.load(v8_path, map_location=device, weights_only=False), v8_path
+                print(f"  [resume] no {ckpt.path().name}; continuing the v8 checkpoint {v8_path.name} "
+                      f"(hidden edge weights = the v8 task)", flush=True)
         if state is not None:
             # a checkpoint written under a different arm DEFINITION is not a
             # resume point; say which flag changed instead of failing in
             # load_state_dict with a key mismatch
             saved = state.get("args", {})
-            if saved.get("harness_version") != HARNESS_VERSION:
-                raise SystemExit(f"[resume] {tag}: {ckpt.path()} was written by a pre-v8 harness "
+            if saved.get("harness_version") not in CAUSAL_HARNESS_VERSIONS:
+                raise SystemExit(f"[resume] {tag}: {src_path} was written by a pre-v8 harness "
                                  f"(non-causal workspace, prefix-LM toy loss). Audit it with --audit; "
-                                 f"train v8 runs in a fresh --ckpt-dir.")
+                                 f"train v9 runs in a fresh --ckpt-dir.")
+            if task == "toy":
+                saved_ew = saved.get("edge_weights", "hidden")      # v8 predates the flag: hidden
+                if saved_ew != args.edge_weights:
+                    raise SystemExit(
+                        f"[resume] {tag}: checkpoint {src_path} was written with --edge-weights={saved_ew!r}"
+                        + ("" if "edge_weights" in saved else " (a v8 checkpoint: weights not in the tokens)")
+                        + f", this run has {args.edge_weights!r}. That is a different task and vocabulary. "
+                          f"Use a fresh --ckpt-dir, or --edge-weights {saved_ew}"
+                        + (" --allow-unidentifiable" if saved_ew == "hidden" else "") + " to continue it.")
             for k in ("r", "loop_embed", "residual_init", "preset", "d_model", "n_core", "match_params",
                       "edge_order", "hide_order", "toy_vars", "train_rebalance", "out_init", "pos_enc",
                       "toy_supervision", "n_slots", "n_registers", "dense_layers", "train_strata",
@@ -2438,6 +2876,8 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     print(f"[run] {tag} | params {meta['params']:,}"
           + f" | residual init {args.residual_init}: n_res {meta['init_n_res']} scale {meta['res_scale']:.3f}"
           + f" | out-init {args.out_init} | pos-enc {args.pos_enc} | lr {args.lr:g}"
+          + (f" | edge-weights {args.edge_weights} (T={world.seq_len}, vocab {world.vocab_size})"
+             if task == "toy" else "")
           + (f" | loop-embed {meta['loop_embed']}" if meta.get("loop_embed") else "")
           + (f" | {meta['flops_per_example']/1e9:.3f} GFLOP/ex | {meta['tokens_per_example']} tok/ex"
              + (f" (chain {meta['chain_tokens_per_example']})" if meta.get("chain_tokens_per_example") else "")
@@ -2456,9 +2896,18 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
     if start_step >= total_steps:
         print(f"  [done] already at step {start_step}/{total_steps}; nothing to do", flush=True)
         logger.close()
-        return {"arm": arm, "seed": seed, "task": task, "lr": args.lr, "steps_done": start_step,
+        done = {"arm": arm, "seed": seed, "task": task, "lr": args.lr, "steps_done": start_step,
                 "tokens_seen": tokens_seen, "examples_seen": start_step * args.batch,
                 "exit": "already_complete", **meta}
+        if task == "toy" and eval_sets and getattr(args, "gate", ""):
+            # --gate must be answerable on a re-run: score the loaded model again
+            rows_ = run_stratified_eval(model, eval_sets, args.toy_vars, arm, cfg, args,
+                                        interv, device, start_step - 1, seed, meta)
+            print_eval_summary(rows_, eval_sets, args.toy_vars, args.r)
+            done.update(run_gates(arm, rows_, args))
+        if eval_logger is not None:
+            eval_logger.close()
+        return done
 
     prefetcher = None
     if task == "toy" and args.train_rebalance and args.sampler_workers > 0 and not train_strata:
@@ -2590,8 +3039,9 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             if erows and task == "toy":
                 print_eval_summary(erows, eval_sets, args.toy_vars, args.r)
             elif erows:
-                print("      [eval] " + "  ".join(f"{er['stratum']}:{er['acc']:.3f}" for er in erows
-                                                  if er["metric"] == "task_exact"), flush=True)
+                print("      [eval] " + "  ".join(
+                    f"{er['stratum']}:{er['acc']:.3f} (oracle {er['oracle_ceiling']:.2f})" for er in erows
+                    if er["metric"] == "task_exact"), flush=True)
             if monitor is not None:
                 mon_acc = monitor_accuracy(model, monitor, arm, cfg, args, interv, device, task)
                 mon_hist.append(mon_acc)
@@ -2656,6 +3106,7 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
             row["tokens_per_example"] = meta.get("tokens_per_example", "")
             row["edge_order"] = args.edge_order
             row["hide_order"] = int(args.hide_order)
+            row["edge_weights"] = args.edge_weights if task == "toy" else ""
             row["train_rebalance"] = int(args.train_rebalance)
             row["train_strata"] = args.train_strata
             if args.train_rebalance and getattr(world, "last_mix", None) and not train_strata:
@@ -2739,6 +3190,22 @@ def run_gates(arm: str, rows: List[dict], args) -> dict:
         if not ok:
             print(f"  [gate] {arm}: copy strata not learned ({out['gate_copy_detail']}) -- "
                   + ("REPORT AS A FAILED RUN" if arm == "looped_clean" else "flagged"), flush=True)
+    if getattr(args, "gate", ""):
+        # --gate stratum:acc[,stratum:acc]: the sanity gate of run_plan_v9.md
+        # phase 0. main() exits non-zero when it fails, so a launch script
+        # chained with && / `set -e` stops before any further run.
+        n_of = {(r["metric"], r["stratum"]): r for r in ind}
+        parts, ok_all = [], True
+        for item in args.gate.split(","):
+            st, thr = item.split(":")
+            r = n_of.get(("answer", st))
+            ok = r is not None and r["acc"] >= float(thr)
+            ok_all &= ok
+            parts.append(f"{st} " + (f"{r['acc']:.4f} [{r['wilson_lo']:.3f}, {r['wilson_hi']:.3f}] n={r['n']}"
+                                     if r is not None else "not evaluated") + f" (need >= {float(thr):g})")
+        out["gate_run"] = "pass" if ok_all else "FAILED"
+        out["gate_run_detail"] = "; ".join(parts)
+        print(f"  [gate] {arm} --gate {args.gate}: {out['gate_run']} -- {out['gate_run_detail']}", flush=True)
     if arm == "dense_cot":
         g = [v for (m, s), v in acc.items() if m == "answer_gold_chain" and s != "all"]
         if g:
@@ -2893,6 +3360,7 @@ def run_stratified_eval(model, eval_sets: dict, train_n: int, arm: str, cfg, arg
             base = {"step": step, "examples_seen": (step + 1) * args.batch, "arm": arm, "seed": seed,
                     "lr": args.lr, "train_vars": train_n, "eval_vars": n, "ood": int(n != train_n),
                     "edge_order": args.edge_order, "hide_order": int(args.hide_order),
+                    "edge_weights": w.edge_weights,
                     "n_loops": "" if n_loops is None else n_loops,
                     "train_loops": args.r if arm in LOOPED_ARMS else "",
                     "train_rebalance": int(args.train_rebalance), "train_strata": args.train_strata,
@@ -2919,10 +3387,14 @@ def run_stratified_eval(model, eval_sets: dict, train_n: int, arm: str, cfg, arg
                     if metric.startswith("answer"):
                         cb = (float(np.nanmean(list(es.copy_baseline.values()))) if i < 0
                               else es.copy_baseline[nm])
+                        oc = es.oracle_ceiling_all if i < 0 else es.oracle_ceiling[nm]
                     else:
-                        cb = ""
+                        cb = ""             # chain metrics: is the gold CHAIN determined by the input?
+                        oc = "" if es.oracle_chain is None else (es.oracle_chain_all if i < 0
+                                                                 else es.oracle_chain[nm])
                     rows.append({**base, "metric": metric, "stratum": nm, "n": cnt, "acc": k / max(1, cnt),
-                                 "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": cb, "chance": es.chance})
+                                 "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": cb, "chance": es.chance,
+                                 "oracle_ceiling": oc})
     if was_training:
         model.train()
     return rows
@@ -2951,14 +3423,16 @@ def run_procedural_eval(model, es: "ProceduralEvalSet", arm, cfg, args, device, 
                                    ("task_token", int(th[msk].sum()), int(tn[msk].sum()))):
                 lo, hi = wilson_interval(k, cnt)
                 rows.append({**base, "metric": metric, "stratum": nm, "n": cnt, "acc": k / max(1, cnt),
-                             "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": "", "chance": ""})
+                             "wilson_lo": lo, "wilson_hi": hi, "copy_baseline": "", "chance": "",
+                             "oracle_ceiling": es.oracle_ceiling_all if i < 0 else es.oracle_ceiling[nm]})
     if was:
         model.train()
     return rows
 
 
 def print_eval_summary(rows: List[dict], eval_sets: dict, train_n: int, r: int) -> None:
-    """Every accuracy printed beside its stratum's copy baseline."""
+    """Every accuracy printed beside its stratum's copy baseline (the floor)
+    and the token-only oracle's accuracy on the same examples (the ceiling)."""
     for n in eval_sets:
         for metric in ("answer", "answer_gold_chain"):
             sel = [x for x in rows if x["eval_vars"] == n and x["metric"] == metric
@@ -2966,7 +3440,8 @@ def print_eval_summary(rows: List[dict], eval_sets: dict, train_n: int, r: int) 
             if not sel:
                 continue
             print(f"      [eval] N={n} {metric:<17s} " + "  ".join(
-                f"{x['stratum']} {x['acc']:.3f} (copy {x['copy_baseline']:.2f}, n={x['n']})" for x in sel),
+                f"{x['stratum']} {x['acc']:.3f} (copy {x['copy_baseline']:.2f}, oracle "
+                f"{x['oracle_ceiling']:.2f}, n={x['n']})" for x in sel),
                 flush=True)
 
 
@@ -2974,13 +3449,16 @@ EVAL_FIELDS = ["step", "examples_seen", "arm", "seed", "lr", "train_vars", "eval
                "edge_order", "hide_order", "n_loops", "train_loops", "train_rebalance", "train_strata",
                "residual_init", "loop_embed", "n_slots", "pos_enc", "out_init", "toy_supervision",
                "harness", "metric", "stratum", "n", "acc", "wilson_lo", "wilson_hi", "copy_baseline",
-               "chance", "tokens_per_example", "chain_tokens", "params", "flops_per_example"]
+               "chance", "tokens_per_example", "chain_tokens", "params", "flops_per_example",
+               # v9: the task mode, and what a token-only oracle scores on the same examples
+               "edge_weights", "oracle_ceiling"]
 
 
 class EvalLogger:
     """Long-format evaluation CSV: one row per (step, eval world, metric, stratum)."""
 
     def __init__(self, path: pathlib.Path):
+        path = _csv_path_for(path, EVAL_FIELDS)
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
         self.fh = open(path, "a", newline="", encoding="utf-8")
@@ -3146,6 +3624,24 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--report", default=None, metavar="LOG_DIR",
                    help="write LOG_DIR/results_<task>.md from the eval CSVs there and exit")
 
+    g = p.add_argument_group("v9: identifiable toy task")
+    g.add_argument("--edge-weights", choices=list(EDGE_WEIGHT_MODES), default="shown",
+                   help="how the SCM's edge weights reach the tokens. shown (default): each edge is the "
+                        "triple (VAR_i, VAR_j, WGT_w), K-1 weight tokens added, T grows by --toy-max-edges. "
+                        "unit: every weight is 1, v8 token format. hidden: the v8 behaviour (weights "
+                        "sampled, not shown) -- unidentifiable, kept only so v8 checkpoints load; training "
+                        "on it needs --allow-unidentifiable")
+    g.add_argument("--allow-unidentifiable", action="store_true",
+                   help="permit training on a task whose token-only oracle scores below 1.0 "
+                        "(--edge-weights hidden; dense_cot with --hide-order)")
+    g.add_argument("--oracle-samples", type=int, default=64,
+                   help="--edge-weights hidden only: weight draws from the prior per example behind the "
+                        "Monte Carlo Bayes ceiling printed at every eval")
+    g.add_argument("--gate", default="",
+                   help="toy sanity gate, e.g. 'hop1:0.99': the final in-distribution answer accuracy of "
+                        "every run in this invocation must reach it, else the process exits with status 3 "
+                        "(run_plan_v9.md phase 0)")
+
     g = p.add_argument_group("toy SCM world")
     g.add_argument("--toy-vars", type=int, default=12)
     g.add_argument("--eval-vars", type=int, nargs="*", default=[],
@@ -3286,6 +3782,19 @@ def main(argv=None) -> int:
         return 0
     if args.smoke:
         apply_smoke_defaults(args)
+    check_identifiability_flags(args, [a.strip() for a in args.arms.split(",")])
+    if args.gate:
+        if args.task != "toy":
+            sys.exit("--gate is defined for --task toy")
+        for item in args.gate.split(","):
+            st, _, thr = item.partition(":")
+            try:
+                ok = st in SCMWorld.stratum_names() + ["all"] and 0.0 < float(thr) <= 1.0
+            except ValueError:
+                ok = False
+            if not ok:
+                sys.exit(f"--gate {item!r}: expected <stratum>:<accuracy> with a stratum from "
+                         f"{SCMWorld.stratum_names() + ['all']}")
     if args.r is None:
         args.r = PRESET_DEFAULT_R.get(args.preset, 4)
     if args.eval_loops and max(args.eval_loops) > args.r and args.loop_embed == "learned":
@@ -3354,10 +3863,18 @@ def main(argv=None) -> int:
               f"examples {r.get('examples_seen', 0):>11,}  params {r['params']:>12,}  {r['exit']}"
               + (f"  copy-gate {r['gate_copy']}" if "gate_copy" in r else "")
               + (f"  cot {'valid' if r['cot_valid'] else 'INVALID'}" if "cot_valid" in r else "")
-              + (f"  to-{r['target_acc']:g}: {r['steps_to_target']}" if r.get("steps_to_target") else ""))
+              + (f"  to-{r['target_acc']:g}: {r['steps_to_target']}" if r.get("steps_to_target") else "")
+              + (f"  gate {r['gate_run']}" if "gate_run" in r else ""))
     rp = write_report(args.log_dir, args.task)
     if rp:
         print(f"wrote {rp}")
+    if args.gate:
+        failed = [r.get("tag", r["arm"]) for r in results if r.get("gate_run") != "pass"]
+        if failed:
+            print(f"\n[gate] --gate {args.gate} NOT met by {failed}. Stop here and diagnose; "
+                  f"launch nothing further (run_plan_v9.md phase 0).", flush=True)
+            return 3
+        print(f"\n[gate] --gate {args.gate} met by every run.", flush=True)
     return 0
 
 
@@ -3384,7 +3901,10 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
     state = torch.load(path, map_location=device, weights_only=False)
     defaults = vars(build_parser().parse_args([]))
     a = argparse.Namespace(**{**defaults, **state["args"]})
+    if "edge_weights" not in state["args"]:
+        a.edge_weights = "hidden"          # v8 and earlier: weights sampled, never in the tokens
     legacy = is_legacy(a)
+    made_by = "pre-v8" if legacy else getattr(a, "harness_version", HARNESS_VERSION)
     if legacy:
         a.cot_layout, a.eval_max_draws, a.pos_enc = "fixed", 400, "rope"
     arm = state["arm"]
@@ -3393,7 +3913,8 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
         return []
     eval_sizes = sorted({a.toy_vars, *a.eval_vars})
     fmt = dict(edge_order=a.edge_order, hide_order=a.hide_order, cot=(arm == "dense_cot"),
-               vocab_vars=max(eval_sizes), cot_layout=getattr(a, "cot_layout", "compact"))
+               vocab_vars=max(eval_sizes), cot_layout=getattr(a, "cot_layout", "compact"),
+               edge_weights=a.edge_weights)
     ew = {n: SCMWorld(n, a.toy_values, int(round(a.toy_max_edges * (n / a.toy_vars))), **fmt)
           for n in eval_sizes}
     world = ew[a.toy_vars]
@@ -3407,8 +3928,8 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
         interv.load_state_dict(state["interv"])
         interv.eval()
     pr = causality_probe(model, arm, world, "toy", cfg, a, interv, randomize=False)
-    print(f"  {arm} ({'pre-v8' if legacy else 'v8'}) causality probe: max |d logit| {pr['max_dlogit']:.3e}"
-          f" -> {'causal' if pr['causal'] else 'READS FUTURE TOKENS'}", flush=True)
+    print(f"  {arm} ({made_by}, edge weights {a.edge_weights}) causality probe: max |d logit| "
+          f"{pr['max_dlogit']:.3e} -> {'causal' if pr['causal'] else 'READS FUTURE TOKENS'}", flush=True)
     gen = torch.Generator().manual_seed(seed)
     rows = []
 
@@ -3419,7 +3940,8 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
 
     for n, w in ew.items():
         es = StratifiedEvalSet(w, n_per=a.eval_per_stratum, seed=a.eval_seed,
-                               max_draws=getattr(a, "eval_max_draws", 400), legacy_early_stop=legacy)
+                               max_draws=getattr(a, "eval_max_draws", 400), legacy_early_stop=legacy,
+                               oracle_samples=getattr(a, "oracle_samples", 64))
         res = {k: [] for k in ("true", "corrupt", "follow", "pad", "trunc", "strat")}
         for b, st in es.batches(batch, device):
             ids, ans, cue = b["input_ids"], b["answer"], b["ans_cue"]
@@ -3440,10 +3962,14 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
             cnt = int(m.sum())
             if cnt == 0:
                 continue
-            row = {"ckpt": os.path.basename(path), "arm": arm, "harness": "pre-v8" if legacy else HARNESS_VERSION,
+            row = {"ckpt": os.path.basename(path), "arm": arm, "harness": made_by,
+                   "edge_weights": a.edge_weights,
                    "seed": state.get("seed"), "step": state.get("step"), "eval_vars": n, "stratum": nm,
                    "n": cnt, "copy_baseline": (round(float(np.nanmean(list(es.copy_baseline.values()))), 4)
                                                if nm == "all" else round(es.copy_baseline[nm], 4)),
+                   # what a token-only oracle scores on these examples: 1.0 when the
+                   # task is identifiable, the Bayes ceiling when the weights are hidden
+                   "oracle_ceiling": round(es.oracle_ceiling_all if nm == "all" else es.oracle_ceiling[nm], 4),
                    "chance": round(es.chance, 4), "causal_probe_dlogit": pr["max_dlogit"]}
             for key in ("true", "corrupt", "follow", "pad", "trunc"):
                 k = int(r[key][m].sum())
@@ -3455,7 +3981,8 @@ def audit_checkpoint(path: str, device, batch: int = 256, seed: int = 0) -> List
             rows.append(row)
             print(f"  N={n:<3d} {nm:9s} n={cnt:<5d} true {row['acc_true']:.3f}  corrupt {row['acc_corrupt']:.3f}"
                   f"  follows-corrupt {row['follow_corrupt']:.3f}  pad {row['acc_pad']:.3f}"
-                  f"  trunc {row['acc_trunc']:.3f}  (copy {row['copy_baseline']:.2f})", flush=True)
+                  f"  trunc {row['acc_trunc']:.3f}  (copy {row['copy_baseline']:.2f}, "
+                  f"oracle ceiling {row['oracle_ceiling']:.2f})", flush=True)
     return rows
 
 
@@ -3484,7 +4011,9 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
     lines = [f"# Results ({task}, harness {HARNESS_VERSION})", "",
              "Final evaluation of every run. One row per run (variant x lr x seed); seeds are never "
              "pooled. Cells: accuracy [Wilson 95%]. The `copy` row is the per-stratum copy-the-"
-             "observed-value baseline (the floor; chance is 1/K).", ""]
+             "observed-value baseline (the floor; chance is 1/K). The `oracle ceiling` row is the accuracy "
+             "of an oracle that reads only the model-input tokens, on the same examples: 1.000 when the "
+             "task is identifiable, lower when it is not (no model can beat it in expectation).", ""]
     for arm in sorted(by_arm):
         items = by_arm[arm]
         groups = sorted({(k[1], k[2], k[3]) for k, _ in items})
@@ -3499,6 +4028,9 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
             if metric.startswith("answer"):
                 cb = {r["stratum"]: r["copy_baseline"] for _, r in sel}
                 lines.append("| copy baseline | | | | | " + " | ".join(cb.get(s, "") for s in strata) + " |")
+            oc = {r["stratum"]: r.get("oracle_ceiling", "") for _, r in sel}
+            if any(oc.values()):
+                lines.append("| oracle ceiling | | | | | " + " | ".join(oc.get(s, "") for s in strata) + " |")
             for run in runs:
                 rr = {r["stratum"]: r for k, r in sel if k[0] == run}
                 any_r = next(iter(rr.values()))
@@ -3511,14 +4043,16 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
     if summ.exists():
         with contextlib.suppress(Exception):
             res = json.loads(summ.read_text())
-            lines += ["## Run outcomes", "", "| run | exit | steps | examples | copy gate | CoT valid | steps to target |",
-                      "|---|---|---|---|---|---|---|"]
+            lines += ["## Run outcomes", "",
+                      "| run | exit | steps | examples | copy gate | CoT valid | steps to target | --gate |",
+                      "|---|---|---|---|---|---|---|---|"]
             for r in res:
                 if r.get("harness") not in (HARNESS_VERSION, None):
                     continue
                 lines.append(f"| {r.get('tag', r['arm'])} | {r.get('exit')} | {r.get('steps_done')} | "
                              f"{r.get('examples_seen')} | {r.get('gate_copy', '')} {r.get('gate_copy_detail', '')} | "
-                             f"{r.get('cot_valid', '')} | {r.get('steps_to_target', '')} |")
+                             f"{r.get('cot_valid', '')} | {r.get('steps_to_target', '')} | "
+                             f"{r.get('gate_run', '')} {r.get('gate_run_detail', '')} |")
             lines.append("")
     out = d / f"results_{task}.md"
     out.write_text("\n".join(lines), encoding="utf-8")

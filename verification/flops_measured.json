@@ -1,0 +1,150 @@
+[
+ {
+  "arm": "dense_flops",
+  "mode": "hidden",
+  "L": 24,
+  "params": 116099584,
+  "T": 69,
+  "gflop_maxT": 9.179768832,
+  "extra": ""
+ },
+ {
+  "arm": "dense_flops",
+  "mode": "shown",
+  "L": 24,
+  "params": 116101632,
+  "T": 93,
+  "gflop_maxT": 12.373112832,
+  "extra": ""
+ },
+ {
+  "arm": "looped_clean",
+  "mode": "hidden",
+  "L": null,
+  "params": 22576640,
+  "T": 69,
+  "gflop_maxT": 7.785090048,
+  "extra": ""
+ },
+ {
+  "arm": "looped_clean",
+  "mode": "shown",
+  "L": null,
+  "params": 22578688,
+  "T": 93,
+  "gflop_maxT": 10.495613952,
+  "extra": ""
+ },
+ {
+  "arm": "dense_workspace",
+  "mode": "hidden",
+  "L": 24,
+  "params": 118989824,
+  "T": 69,
+  "gflop_maxT": 17.483556864,
+  "extra": ""
+ },
+ {
+  "arm": "dense_workspace",
+  "mode": "shown",
+  "L": 24,
+  "params": 118991872,
+  "T": 93,
+  "gflop_maxT": 23.556421632,
+  "extra": ""
+ },
+ {
+  "arm": "dense_workspace",
+  "mode": "hidden",
+  "L": 24,
+  "params": 118989824,
+  "T": 69,
+  "gflop_maxT": 11.406010368,
+  "extra": "--ws-mlp token"
+ },
+ {
+  "arm": "dense_workspace",
+  "mode": "shown",
+  "L": 24,
+  "params": 118991872,
+  "T": 93,
+  "gflop_maxT": 15.36494592,
+  "extra": "--ws-mlp token"
+ },
+ {
+  "arm": "dense_perceiver",
+  "mode": "hidden",
+  "L": 24,
+  "params": 118989824,
+  "T": 69,
+  "gflop_maxT": 17.483556864,
+  "extra": ""
+ },
+ {
+  "arm": "dense_perceiver",
+  "mode": "shown",
+  "L": 24,
+  "params": 118991872,
+  "T": 93,
+  "gflop_maxT": 23.556421632,
+  "extra": ""
+ },
+ {
+  "arm": "dense_registers",
+  "mode": "hidden",
+  "L": 24,
+  "params": 116103680,
+  "T": 69,
+  "gflop_maxT": 10.243811328,
+  "extra": "--n-registers 8"
+ },
+ {
+  "arm": "dense_registers",
+  "mode": "shown",
+  "L": 24,
+  "params": 116105728,
+  "T": 93,
+  "gflop_maxT": 13.437155328,
+  "extra": "--n-registers 8"
+ },
+ {
+  "arm": "dense_registers",
+  "mode": "hidden",
+  "L": 12,
+  "params": 58062848,
+  "T": 69,
+  "gflop_maxT": 5.123106816,
+  "extra": "--n-registers 8"
+ },
+ {
+  "arm": "dense_registers",
+  "mode": "shown",
+  "L": 12,
+  "params": 58064896,
+  "T": 93,
+  "gflop_maxT": 6.720387072,
+  "extra": "--n-registers 8"
+ },
+ {
+  "arm": "dense_cot",
+  "mode": "hidden",
+  "L": 24,
+  "params": 116099584,
+  "T": 94,
+  "gflop_maxT": 12.505772032,
+  "T_mean": 75,
+  "gflop_meanT": 9.9780096,
+  "extra": ""
+ },
+ {
+  "arm": "dense_cot",
+  "mode": "shown",
+  "L": 24,
+  "params": 116101632,
+  "T": 118,
+  "gflop_maxT": 15.699218432,
+  "T_mean": 99,
+  "gflop_meanT": 13.171378176,
+  "extra": ""
+ }
+]

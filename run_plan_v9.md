@@ -1,0 +1,188 @@
+# run_plan_v9.md: identifiable toy task, about 8 A100-hours
+
+Harness v9 (`carma_source.tar.gz` v9). This plan launches nothing. Each block is one command. **Phase 0 is a gate: no other run is launched until it passes.**
+
+## What changed since run_plan_v8.md
+
+- The v8 toy task was not identifiable: edge weights were sampled but not in the tokens (see `methods_leak_note.md`, "Second artefact"). Every v8 toy number is void, including the phase-1 runs of 1 Dec 2026.
+- v9 default is `--edge-weights shown`: each edge is `(VAR_i, VAR_j, WGT_w)`. Every command below passes the flag explicitly.
+- Every run prints `[oracle] ... ceiling of a token-only oracle` at start-up and refuses to train unless it is 1.000 on every stratum. Every eval line and CSV row carries `oracle_ceiling` beside `copy_baseline`.
+- The models, losses, causality guard and all v8 flags are unchanged.
+
+## Sequence length
+
+| quantity (N=12, K=5, E=24; vocabulary sized for N=20) | v8 / `hidden` / `unit` | v9 `shown` |
+|---|---|---|
+| full sequence, non-CoT | 71 | 95 |
+| model input (ends at the ANS cue), non-CoT | 69 | 93 |
+| full sequence, CoT | 96 | 120 |
+| CoT model input, longest / mean | 94 / 75.4 | 118 / 99.4 |
+| eval world N=20, E=40: full sequence / model input | 111 / 109 | 151 / 149 |
+| vocabulary | 34 | 38 |
+
+T grows by E = 24 tokens (40 on the N=20 eval world). The four new tokens are the weights 1..K−1.
+
+## Step-time re-estimate
+
+Forward FLOPs per example, measured with the harness's own `measure_flops_per_example` (torch `FlopCounterMode`) on the real `small`-preset models, at the v8 input and the v9 input:
+
+| arm | GFLOP/ex, T=69 (v8) | GFLOP/ex, T=93 (v9) | ratio |
+|---|---|---|---|
+| dense_flops, 24 layers | 9.18 | 12.37 | ×1.348 |
+| dense_workspace, 24 layers, 8 slots | 17.48 | 23.56 | ×1.347 |
+| dense_workspace, `--ws-mlp token` | 11.41 | 15.37 | ×1.347 |
+| dense_perceiver, 24 layers, 8 slots | 17.48 | 23.56 | ×1.347 |
+| dense_registers, 24 layers, 8 registers | 10.24 | 13.44 | ×1.312 |
+| dense_registers, 41 layers (linear extrapolation from 12 and 24) | 17.50 | 22.95 | ×1.312 |
+| dense_registers, 42 layers (same extrapolation) | 17.93 | 23.51 | ×1.312 |
+| dense_cot, mean input (75 → 99 tokens) | 9.98 | 13.17 | ×1.320 |
+| looped_clean | 7.79 | 10.50 | ×1.348 |
+
+- The T=69 column reproduces the analytic table in run_plan_v8.md to within 2% (9.18 vs 9.30 for dense), so the two plans are on the same footing.
+- The 41- and 42-layer register models were not built (about 0.8 GB each on this 8 GB machine). Their FLOPs are extrapolated from the measured 12- and 24-layer models; doubling the 12-layer figure reproduces the 24-layer one to 0.03%.
+- **Registers control moves from 41 to 42 layers.** The eight register tokens are a smaller share of a 93-token input, so 41 layers is now 2.6% under the workspace arm's FLOPs; 42 layers is 0.2% under.
+
+Step times are the v8 plan's figures multiplied by the FLOP ratio. **None of them is measured at T=93**, and only the dense and CoT figures were measured at all (at T=69, from the v8 brief). FLOP scaling over-estimates if fixed per-step overhead is a large share of 0.29 s.
+
+| quantity | v8 plan | v9 planned | basis |
+|---|---|---|---|
+| dense step, batch 512 | 0.29 s (measured) | 0.39 s | ×1.348 |
+| CoT step / eval | 0.40 s / 60 s | 0.53 s / 80 s | ×1.32 (mean chain input) |
+| causal dense+workspace step, 8 slots | 0.80 s (0.55–0.80, estimated) | 1.08 s (0.74–1.08) | ×1.347 |
+| Perceiver control step | 0.82 s (estimated) | 1.10 s | ×1.347 |
+| looped_clean step | 0.35 s (0.25–0.57, estimated) | 0.47 s (0.34–0.77) | ×1.348 |
+| dense_registers | 0.55 s at 41 layers (estimated) | 0.74 s at 42 layers | FLOP-scaled |
+| non-CoT eval | 5 s | 7 s | N=20 input 109 → 149 |
+| per-run overhead | 150 s | 160 s | adds the oracle pass over the eval sets |
+
+**Check in the first minutes of every run.** Each log line prints `tok/s`. Seconds per step = 512 × 95 / tok/s. If phase 0 measures well under 0.39 s, rescale every row below by the same factor before launching phase 1.
+
+**Memory.** The causal workspace holds about 10 tensors of B·T·S·D per visit. At T=93 that is roughly 4 GB per visit and 23 GB over six visits at batch 512 and 8 slots (v8: 3 GB and 17 GB). Use the A100-80GB.
+
+## Common flags
+
+```bash
+COMMON="--task toy --preset small --batch 512 --toy-vars 12 --toy-values 5 --toy-max-edges 24 \
+        --edge-weights shown --eval-vars 20 --eval-per-stratum 200 --residual-init match \
+        --weight-decay 0.1 --warmup 300 --ckpt-dir ckpt_v9 --log-dir logs_v9"
+```
+
+Use fresh `ckpt_v9` / `logs_v9` directories. A v8 checkpoint in the same directory aborts the run (different task and vocabulary), and v8 CSVs are never appended to. All v8 defaults still apply: `--out-init zero`, `--toy-supervision answer`, convergence stopping on a separate monitor set, `--target-acc 0.99`, `--copy-gate 0.9`, the causality guard.
+
+## Phase 0: sanity gate (≤ 0.52 h)
+
+```bash
+python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 --train-strata hop1 \
+    --lr 3e-4 --steps 4000 --eval-every 200 --converge-min-steps 4000 --gate hop1:0.99 \
+  || { echo "PHASE 0 FAILED: stop and diagnose"; exit 1; }
+```
+
+- **Pass condition:** final answer accuracy on the fixed in-distribution `hop1` stratum ≥ 0.99. The set holds 214 hop1 examples, so that is at least 212 correct (212/214 has a Wilson 95% interval of [0.967, 0.997]).
+- `--gate hop1:0.99` prints `[gate] ... pass|FAILED` and makes the process exit with status 3 on failure, so a script run under `set -e` stops by itself. The result is also in `logs_v9/summary_toy.json` (`gate_run`) and `results_toy.md`.
+- `--converge-min-steps 4000` disables the flat-plateau stop for this run. Only the ceiling stop (monitor ≥ 0.999) can end it before 4,000 steps, so an early plateau cannot be mistaken for failure.
+- Before reading the accuracy, check two lines of the log:
+  - `[oracle] N=12 ceiling of a token-only oracle (edge weights shown): ... hop1 1.000` (the run refuses to start otherwise);
+  - `edge-weights shown (T=95, vocab 38)` in the `[run]` line.
+
+**If the gate fails, launch nothing else.** Diagnose in this order, one short run each, keeping `--gate hop1:0.99`:
+
+1. Read `eval_lm` in `logs_v9/toy_dense_flops_seed0_only-hop1_L24.csv`.
+   - Falling, but accuracy below 0.99 at 4,000 steps: it is slow. Rerun with `--steps 12000 --converge-min-steps 12000`.
+   - Stuck at ln 5 = 1.609: nothing is being learned. Go to step 2.
+2. **Give the stream its copy strata.** Replace `--train-strata hop1` by `--train-rebalance` (this is run 1c at lr 3e-4, with the gate still read on hop1). If this passes and hop1-only does not, the failure is an optimisation property of the hop1-only stream, not of the task or the format: see the caution below.
+3. Other learning rates: `--lr 1e-3`, then `--lr 1e-4`.
+4. `--edge-weights unit` (add it after `$COMMON`; it overrides `shown`). This removes the modular product. If `unit` passes and `shown` does not, the obstacle is the weight arithmetic, not graph lookup.
+5. The v8 format diagnostics: `--toy-supervision lm`, `--pos-enc nope`, `--edge-order topological`.
+
+**Caution: the gate can fail for a reason other than identifiability.**
+
+- Under hidden weights the Bayes-optimal hop1 loss was 1.17 nats, not ln 5. The v8 hop1-only runs that sat at ln 5 had therefore not learned even the learnable part of the task (when the do-value equals the observed value, the answer is the observed value). The v8 mixed-stream runs did reach the ceiling.
+- A hop1-only stream contains no non-descendant or self queries, which are the examples that teach value retrieval on their own. On hop1 the answer is `z_y + T·(v − z_x)`: it is statistically independent of any single operand, so there is little gradient until several lookups work at once.
+- A CPU pilot during this build (tiny preset, 6 layers, N=6, hop1-only, `shown`, batch 128, lr 1e-3) was still at a loss of 1.60–1.62 (ln 5 = 1.609) at every log point from step 500 to step 1,500 (192k examples), when it was stopped. It is far too small and short to count as evidence about the 24-layer model, but it did not contradict the concern.
+- So a phase 0 failure should lead to step 2 before any conclusion about the dense baseline. If step 2 passes, whether to proceed to phases 1–5 with the gate read on the rebalanced stream is your decision; this plan does not make it.
+
+## Phases 1–5: the v8 plan on the identifiable task
+
+Hours assume every run reaches its cap. On an identifiable task a run that learns stops early at the ceiling (monitor ≥ 0.999).
+
+| # | what | step | runs | cap | examples / run | h / run | h (row) | $ (row) | cumulative h |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | gate: dense_flops L24, hop1-only, lr 3e-4 | 0.39 s | 1 | 4,000 | 2.05M | 0.52 | 0.52 | 1.30 | 0.52 |
+| 1c | dense_flops L24, rebalanced mix, LR sweep 1e-4 / 3e-4 / 1e-3 | 0.39 s | 3 | 6,000 | 3.07M | 0.72 | 2.16 | 5.40 | 2.68 |
+| 2 | **causal dense+workspace** L24, 8 slots, best 1c lr, seeds 0, 1 | 1.08 s | 2 | 4,000 | 2.05M | 1.26 | 2.52 | 6.31 | 5.20 |
+| 3 | **dense_cot** L24, compact chain, best 1c lr | 0.53 s + 80 s/eval | 1 | 6,000 | 3.07M | 1.22 | 1.22 | 3.04 | 6.42 |
+| 4a | **looped_clean**, lr 1e-3 and 3e-4 | 0.47 s | 2 | 4,000 | 2.05M | 0.58 | 1.17 | 2.92 | 7.59 |
+| | **8-hour line** | | | | | | | | **7.59** |
+| 5a | **dense_perceiver** L24, 8 slots | 1.10 s | 1 | 4,000 | 2.05M | 1.28 | 1.28 | 3.21 | 8.87 |
+| 5b | **dense_registers**, 8 registers, **L42** | 0.74 s | 1 | 4,000 | 2.05M | 0.88 | 0.88 | 2.21 | 9.76 |
+| 4b | looped_clean, lr 1e-4 | 0.47 s | 1 | 4,000 | 2.05M | 0.58 | 0.58 | 1.46 | 10.34 |
+
+- Phase 0 through 4a come to **7.59 h ($19.0 of GPU at the v8 plan's $2.50/h; re-check the rate)**. The full list is 10.34 h at caps. The v8 plan was 8.27 h; the 1.35× longer input accounts for the difference.
+- v8 runs 1a and 1b are not repeated when the gate passes. Phase 0 is run 1a at one learning rate, and 1b's two variants were diagnostics for a failure that is now explained. They reappear in the diagnosis list above.
+- **Runs below the line** (5a, 5b, 4b) are launched in that order from whatever hours remain after early stops. The bottleneck controls 5a and 5b decide something only if run 2 beats run 1c; if the dense baseline already reaches the ceiling, skip them.
+- Caps and example counts are those of v8 (3.07M at 6,000 steps, 2.05M at 4,000). The alternative of shrinking every cap by 1/1.35 would fit all nine runs in about 8 h but trains every arm on 26% fewer examples; it is not used here.
+
+### Phase 1: dense baseline
+
+```bash
+python train.py $COMMON --arms dense_flops --dense-layers 24 --seeds 0 --train-rebalance \
+    --lr-sweep 1e-4,3e-4,1e-3 --steps 6000 --eval-every 500 --converge-min-steps 3000
+```
+
+- **Choosing LR for phases 2, 3 and 5:** the 1c learning rate with the highest lower Wilson bound on `hop1` at its final eval. If two or more tie at the ceiling, take the highest lower Wilson bound on `hop3plus`.
+- With the ceiling at 1.000, a dense plateau below it is now a statement about the model. Report it against both `copy_baseline` and `oracle_ceiling`.
+
+### Phase 2: the causal workspace
+
+```bash
+python train.py $COMMON --arms dense_workspace --dense-layers 24 --n-slots 8 --seeds 0,1 \
+    --train-rebalance --lr $LR --steps 4000 --eval-every 500 --converge-min-steps 2000
+```
+
+The workspace claim needs both seeds' hop-stratum lower Wilson bounds above the phase 1 dense arm's upper bounds at the same learning rate. If phase 1 reaches the ceiling on every stratum, there is no gap for a workspace to close and the claim is withdrawn, not tested. `claims_v2.md` still asks for five seeds.
+
+### Phase 3: chain of thought
+
+```bash
+python train.py $COMMON --arms dense_cot --dense-layers 24 --seeds 0 --train-rebalance \
+    --lr $LR --steps 6000 --eval-every 500 --converge-min-steps 3000
+```
+
+- The chain values depend on the weights, so this arm was as unidentifiable as the others under v8. The start-up line `[oracle] CoT chain targets reproduced from the input tokens: 1.000` confirms the chain is now determined by the input.
+- The arm is valid only if `cot_valid` is true (`answer_gold_chain` ≥ 0.95 on every stratum).
+- Do not combine `dense_cot` with `--hide-order`. The chain is emitted in true topological order, which relabelled tokens do not determine (the oracle reproduces 42% of such chains), and the harness refuses the combination.
+
+### Phase 4: clean loop-only arm
+
+```bash
+python train.py $COMMON --arms looped_clean --seeds 0 --train-rebalance \
+    --lr-sweep 1e-3,3e-4 --steps 4000 --eval-every 500 --converge-min-steps 2000
+python train.py $COMMON --arms looped_clean --seeds 0 --train-rebalance \
+    --lr-sweep 1e-4 --steps 4000 --eval-every 500 --converge-min-steps 2000      # 4b, below the line
+```
+
+`gate_copy` must be `pass`. A run that fails it is a failed run and is never evidence about recurrence.
+
+### Phase 5: bottleneck controls (below the line)
+
+```bash
+python train.py $COMMON --arms dense_perceiver --dense-layers 24 --n-slots 8 --seeds 0 \
+    --train-rebalance --lr $LR --steps 4000 --eval-every 500 --converge-min-steps 2000
+python train.py $COMMON --arms dense_registers --dense-layers 42 --n-registers 8 --seeds 0 \
+    --train-rebalance --lr $LR --steps 4000 --eval-every 500 --converge-min-steps 2000
+```
+
+## After the runs
+
+```bash
+python train.py --report logs_v9
+python train.py --audit ckpt_v9/toy_dense_workspace_seed0_S8_L24_latest.pt --audit-out audit_v9.csv
+```
+
+- `results_toy.md` now has an `oracle ceiling` row under the `copy baseline` row of every table, and a `--gate` column in the run outcomes.
+- `--audit` still loads v8 and pre-v8 checkpoints. v8 ones are rebuilt with hidden weights and their table reports the Bayes ceiling per stratum, which is the number their accuracies should be read against.
+
+## Not in this budget
+
+1. Everything listed under "Not in the 8-hour budget" in run_plan_v8.md (slot-count sweep, seeds 2–4, a 42-layer dense arm without registers, the looped CARMA arms, `--moe-compute exact` replicates).
+2. `--edge-weights unit` versions of runs 1c and 2: the same graphs without the modular product, which separates graph traversal from arithmetic.

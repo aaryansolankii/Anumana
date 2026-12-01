@@ -1,0 +1,3 @@
+
+---stderr---
+[identifiability] --edge-weights hidden: the SCM's edge weights are sampled but never written into the tokens, so on every hop>=1 stratum the answer is not a function of the input (Bayes ceiling ~0.4 at K=5; methods_leak_note.md, second artefact). The mode exists only so v8 checkpoints load. Refusing to train. Use --edge-weights shown (default) or unit; pass --allow-unidentifiable to run it anyway (e.g. to continue a v8 run), or --audit CKPT to score an old checkpoint.
