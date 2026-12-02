@@ -4,9 +4,9 @@
     "python": "3.13.4",
     "platform": "Windows-11-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 196,
-    "n_total": 196,
-    "timestamp": "2026-12-02 12:42:51"
+    "n_pass": 208,
+    "n_total": 208,
+    "timestamp": "2026-12-02 16:03:40"
   },
   "results": [
     {
@@ -597,7 +597,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "38 ms -> 126 ms",
+      "measured": "105 ms -> 326 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -1445,7 +1445,7 @@
       "group": "M",
       "id": "M11_eval_csv_carries_oracle_ceiling",
       "pass": true,
-      "measured": "36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.1.csv",
+      "measured": "57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.csv",
       "expected": "columns present; older CSVs never appended to",
       "note": ""
     },
@@ -1576,6 +1576,102 @@
       "measured": "v9 run listed: True; v9.1 run listed: True; v8 run listed: False",
       "expected": "True, True, False",
       "note": "phase W reads the existing v9 looped_clean seed 0 beside the new runs; v8 rows (another task) stay out"
+    },
+    {
+      "group": "O",
+      "id": "O1_path_sum_identity_reproduces_every_answer",
+      "pass": true,
+      "measured": "0 mismatches (answer or shortest path) in 12000 examples over 8 worlds",
+      "expected": "0",
+      "note": "answer = z_y + S(x->y) * (v - z_x) mod K, S = path count under unit weights; computed from the model-input tokens in label space; unit/N6, unit/N12, unit/N12/hidden-order, unit/N20, shown/N6, shown/N12, shown/N12/hidden-order, shown/N20"
+    },
+    {
+      "group": "O",
+      "id": "O2_token_path_counts_equal_matrix_power_counts",
+      "pass": true,
+      "measured": "0 of 800 examples differ in (P, L, delta, copy, single shift, P<=k); 23 have P >= 2",
+      "expected": "0",
+      "note": "independent count from the generator's adjacency; N=12, unit"
+    },
+    {
+      "group": "O",
+      "id": "O3_self_nondescendant_and_truncation_structure",
+      "pass": true,
+      "measured": "self: P=1, L=0, single shift = answer: True; non-descendant: P=0, L=-1, single shift = copy = answer: True; paths<=k answer exact whenever k >= L: True; P<=k non-decreasing in k: True",
+      "expected": "all True",
+      "note": "P counts the empty path, so one identity covers every stratum"
+    },
+    {
+      "group": "O",
+      "id": "O4_path_stats_read_nothing_after_the_query",
+      "pass": true,
+      "measured": "identical for the model input, the full sequence and 200 sequences with every later token randomised",
+      "expected": "identical",
+      "note": "the statistics cannot carry the answer token"
+    },
+    {
+      "group": "O",
+      "id": "O5_p_strata_and_single_shift_are_rows_header_unchanged",
+      "pass": true,
+      "measured": "header = v9.1 header: True; metrics ['answer', 'answer_multipath', 'single_shift', 'single_shift_multipath']; P-strata n sum 521 = all 521; n(P=0) = n(nondesc) = 367; single shift on nondesc/self 1.0000/1.0000; baseline rows constant across steps: True",
+      "expected": "v9.1 header; 4 metrics; counts consistent",
+      "note": "--eval-multipath training run on CPU; v9.2 appends to v9/v9.1 files"
+    },
+    {
+      "group": "O",
+      "id": "O6_single_shift_baseline_on_the_standard_set",
+      "pass": true,
+      "measured": "single shift nondesc 1.000 (n=398)  self 1.000 (n=231)  hop1 0.818 (n=214)  hop2 0.690 (n=210)  hop3plus 0.722 (n=205); P strata {'P=0': 398, 'P=1': 657, 'P=2': 113, 'P>=3': 90}",
+      "expected": "equal to an independent computation from the generator's arrays",
+      "note": "N=12, unit, --eval-seed 12345: 'reachable, so shift once' already scores this without counting paths"
+    },
+    {
+      "group": "O",
+      "id": "O7_multipath_set_400_per_hop_stratum_fixed_seed",
+      "pass": true,
+      "measured": "1215 examples, {'hop1': 406, 'hop2': 407, 'hop3plus': 402} (129,536 draws, seed 92000001); P min 2, max 17; oracle 1.000; single shift hop1 0.241  hop2 0.246  hop3plus 0.187; rebuilt identically: True; examples shared with the standard set: 0",
+      "expected": ">= 400 each, P >= 2, oracle 1.0, deterministic, disjoint",
+      "note": "N=12, unit weights"
+    },
+    {
+      "group": "O",
+      "id": "O8_rescore_reproduces_the_final_eval_and_trains_nothing",
+      "pass": true,
+      "measured": "looped_clean: 38 final-eval rows reproduced: True; run directory and checkpoint untouched: True; 1597 per-example rows = set sizes: True; per-example 'correct' matches the eval rows: True; --rescore's own check against the run log: 19 of 19 rows | dense_flops: 38 final-eval rows reproduced: True; run directory and checkpoint untouched: True; 1597 per-example rows = set sizes: True; per-example 'correct' matches the eval rows: True; --rescore's own check against the run log: 19 of 19 rows",
+      "expected": "reproduced; untouched; consistent",
+      "note": "default output directory = beside checkpoints/; CPU, tiny preset"
+    },
+    {
+      "group": "O",
+      "id": "O9_per_pass_readout_is_the_model_at_the_last_pass_and_causal",
+      "pass": true,
+      "measured": "last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; bound 0.0001: the readout recomputes the head on (B, D), so kernel rounding is allowed, 6.6e-07 was seen at d_model 512); requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets",
+      "expected": "<= bound; 0.0; > 0; 0.0",
+      "note": "coda + final norm + head on the state after each pass of the R-pass forward; untrained-model control rows present (its values are a measurement, not an invariant)"
+    },
+    {
+      "group": "O",
+      "id": "O10_smaller_world_rescored_larger_than_vocabulary_refused",
+      "pass": true,
+      "measured": "N=4 world rescored with a model trained at N=6 (vocabulary for 8): 520 examples, largest variable index 3; N=10: [rescore] --eval-vars [10]: the checkpoint's vocabulary has ...",
+      "expected": "N=4 scored; N=10 SystemExit",
+      "note": "--eval-vars 8 on a model trained at 12 is this case: no unseen token, every offset moved"
+    },
+    {
+      "group": "O",
+      "id": "O11_rescore_takes_the_model_from_the_checkpoint",
+      "pass": true,
+      "measured": "explicit options of an empty command line: {}; --toy-values 7 --preset small ignored: ['preset', 'toy_values']; params 216,000 = the run's; default sizes [6, 8] = the run's; exit 0",
+      "expected": "ignored; identical model",
+      "note": "main(['--rescore', ...]) path; --multipath-per-stratum 0 and --no-untrained-control honoured"
+    },
+    {
+      "group": "O",
+      "id": "O12_rescore_guards_and_report",
+      "pass": true,
+      "measured": "non-causal model refused: True; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True",
+      "expected": "refused, refused, True, True, True",
+      "note": "the causality probe is a hard error in --rescore as in training"
     }
   ]
 }
