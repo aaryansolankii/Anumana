@@ -4,9 +4,9 @@
     "python": "3.13.4",
     "platform": "Windows-11-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 208,
-    "n_total": 208,
-    "timestamp": "2026-12-02 16:03:40"
+    "n_pass": 230,
+    "n_total": 230,
+    "timestamp": "2026-12-02 20:44:20"
   },
   "results": [
     {
@@ -597,7 +597,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "105 ms -> 326 ms",
+      "measured": "34 ms -> 88 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -739,6 +739,22 @@
     },
     {
       "group": "L",
+      "id": "L1_toy_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_toy_looped_clean_mean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
       "id": "L1_maze_grounded",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
@@ -828,6 +844,22 @@
     {
       "group": "L",
       "id": "L1_maze_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_maze_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_maze_looped_clean_mean",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
       "expected": "0.0 and 0.0",
@@ -931,6 +963,22 @@
     },
     {
       "group": "L",
+      "id": "L1_sudoku_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_sudoku_looped_clean_mean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
       "id": "L1_arith_grounded",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
@@ -1020,6 +1068,22 @@
     {
       "group": "L",
       "id": "L1_arith_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_clean_mean",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
       "expected": "0.0 and 0.0",
@@ -1123,6 +1187,22 @@
     },
     {
       "group": "L",
+      "id": "L7_toy_hidden_format_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L7_toy_hidden_format_looped_clean_mean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
       "id": "L8_toy_unit_format_looped_clean",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
@@ -1132,6 +1212,22 @@
     {
       "group": "L",
       "id": "L8_toy_unit_format_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "--edge-weights unit (phase W)"
+    },
+    {
+      "group": "L",
+      "id": "L8_toy_unit_format_looped_clean_sum",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "--edge-weights unit (phase W)"
+    },
+    {
+      "group": "L",
+      "id": "L8_toy_unit_format_looped_clean_mean",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
       "expected": "0.0 and 0.0",
@@ -1445,7 +1541,7 @@
       "group": "M",
       "id": "M11_eval_csv_carries_oracle_ceiling",
       "pass": true,
-      "measured": "57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.csv",
+      "measured": "57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.3.csv",
       "expected": "columns present; older CSVs never appended to",
       "note": ""
     },
@@ -1645,7 +1741,7 @@
       "group": "O",
       "id": "O9_per_pass_readout_is_the_model_at_the_last_pass_and_causal",
       "pass": true,
-      "measured": "last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; bound 0.0001: the readout recomputes the head on (B, D), so kernel rounding is allowed, 6.6e-07 was seen at d_model 512); requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets",
+      "measured": "last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; strict bound 0.0001, strict fp32 against a separate eager forward); last-pass readout = model answer on 1.0000; requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets",
       "expected": "<= bound; 0.0; > 0; 0.0",
       "note": "coda + final norm + head on the state after each pass of the R-pass forward; untrained-model control rows present (its values are a measurement, not an invariant)"
     },
@@ -1669,9 +1765,89 @@
       "group": "O",
       "id": "O12_rescore_guards_and_report",
       "pass": true,
-      "measured": "non-causal model refused: True; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True",
-      "expected": "refused, refused, True, True, True",
-      "note": "the causality probe is a hard error in --rescore as in training"
+      "measured": "non-causal model failed: True after every file was written: True, failure in the JSON: '[causal]'; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True",
+      "expected": "written then failed, refused, True, True, True",
+      "note": "v9.2.1: the causality probe still fails the rescore, but only after the files are written; a pre-v8 checkpoint is refused before scoring"
+    },
+    {
+      "group": "O",
+      "id": "O13_readout_control_tiers_and_files_before_failure",
+      "pass": true,
+      "measured": "tiers (0,-) (1e-4,-) (2.8e-3,1.0) (2.8e-3,0.999) (1e-2,1.0) (1.1e-2,1.0): [True, True, True, False, True, False]; strict_fp32 sets TF32 (False, False) and restores (True, True); strict bound forced below the gap: exit 0, verdicts ['pass (relaxed)']; both bounds forced below: exit 4, 10 of 10 files written for both checkpoints, 2 failures in the looped JSON, dense JSON passed: True; WARNING after the files: True",
+      "expected": "T T T F T F; (False, False); restored; 0 relaxed; 4, all files, failures recorded",
+      "note": "strict <= 1e-4; relaxed <= 1e-2 only with last-pass = model answer on 1.0; controls never stop a rescore before its files exist"
+    },
+    {
+      "group": "P",
+      "id": "P1_gamma_zero_reproduces_looped_clean_logits_exactly",
+      "pass": true,
+      "measured": "unit/zero/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 2.09); unit/zero/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 1.70); unit/scaled/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 3.24); unit/scaled/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 2.15); shown/zero/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 2.79); shown/zero/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 1.62); shown/scaled/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 4.97); shown/scaled/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 2.36)",
+      "expected": "0.0 (required <= 1e-5)",
+      "note": "close_memory_() sets gamma = 0; also on noise-perturbed weights (memory and shared), against looped_clean with the same shared weights"
+    },
+    {
+      "group": "P",
+      "id": "P2_shared_parameters_rng_and_initial_function_are_looped_clean",
+      "pass": true,
+      "measured": "unit/zero/sum: shared True, rng True, init diff 0; unit/zero/mean: shared True, rng True, init diff 0; unit/scaled/sum: shared True, rng True, init diff 2.6; unit/scaled/mean: shared True, rng True, init diff 2.3; shown/zero/sum: shared True, rng True, init diff 0; shown/zero/mean: shared True, rng True, init diff 0; shown/scaled/sum: shared True, rng True, init diff 3.3; shown/scaled/mean: shared True, rng True, init diff 3",
+      "expected": "bit-identical; zero init: 0.0; scaled: differs",
+      "note": "memory drawn from a private generator; W_o = 0 under --out-init zero; sum and mean draw identical memory weights"
+    },
+    {
+      "group": "P",
+      "id": "P3_memory_is_the_D2_formula_and_the_arms_differ_in_one_line",
+      "pass": true,
+      "measured": "rel. error vs float64 recurrence F_t = sum beta v k^T, o = F q: sum 1.8e-07, mean 1.6e-07, output 9.8e-07; lines of KeyMemory.forward reading the flag: 1 (o = o / (self.eps + S.abs().sum(-1, keepdim=True)) if self.n...); d_k, d_v = 32, 64",
+      "expected": "< 1e-5; 1 line",
+      "note": "the reference is an explicit loop over t in float64 with the cumulative outer product; the mean read divides by eps + sum_{j<=t} beta_j |k_j . q_t|"
+    },
+    {
+      "group": "P",
+      "id": "P4_sum_read_counts_writes_mean_read_does_not",
+      "pass": true,
+      "measured": "n identical writes, n = 1..5: sum read / (n x single) - 1 max 6.2e-07; mean read change 3.1e-06",
+      "expected": "sum linear in n; mean constant",
+      "note": "the property D2 tests: a normalised read is count-blind"
+    },
+    {
+      "group": "P",
+      "id": "P5_memory_causal_and_unmasked_memory_detected",
+      "pass": true,
+      "measured": "module: max |d out| at <= p after perturbing h > p: 0.0e+00; the arm's causality probe on an unmasked memory: sum 2.38e+00, mean 8.97e-01",
+      "expected": "0.0; > 0 (leak detected)",
+      "note": "section L probes both arms on toy (shown, hidden format, unit), maze, sudoku and arith; this is the negative control that the probe has power on these arms"
+    },
+    {
+      "group": "P",
+      "id": "P6_gradient_reaches_W_o_from_zero_init",
+      "pass": true,
+      "measured": "sum: max |grad W_o| 2.47e-01, max |W_o| 0.0, gamma 1.0, visits 2; mean: max |grad W_o| 1.95e-01, max |W_o| 0.0, gamma 1.0, visits 2",
+      "expected": "> 0 with W_o = 0; gamma 1; R visits",
+      "note": "gamma starts at 1 so W_o is not stuck at its zero init"
+    },
+    {
+      "group": "P",
+      "id": "P7_budget_against_looped_clean_printed",
+      "pass": true,
+      "measured": "sum: exit 0, memory 12,354 params (formula 12,354); vs looped_clean: params 228,354 vs 216,000 (+12,354, x1.057) | GFLOP/ex 0.020 vs 0.019 (+0.002, x1.087) | key memory, sum read, d_k 32 d_v 64, 2 visit | mean: exit 0, memory 12,354 params (formula 12,354); vs looped_clean: params 228,354 vs 216,000 (+12,354, x1.057) | GFLOP/ex 0.020 vs 0.019 (+0.002, x1.087) | key memory, mean read, d_k 32 d_v 64, 2 visi",
+      "expected": "one 'vs looped_clean' line per run; memory params = D(1+2 d_k+d_v) + d_v D + 2",
+      "note": "real small-preset figures: verification/flops_v93.json"
+    },
+    {
+      "group": "P",
+      "id": "P8_args_from_reproduces_the_run_flags",
+      "pass": true,
+      "measured": "79 options taken; never taken: ['args_from', 'arms', 'audit', 'audit_out']...; explicit --lr kept: True; taken values equal the saved ones: True; step-0 loss: looped_clean 3.483601, looped_clean_sum 3.483601, looped_clean_mean 3.483601",
+      "expected": "taken = saved; skip list never taken; one step-0 loss",
+      "note": "zero-init memory + same seed + same flags => same first batch and same initial function, so the step-0 loss of a D2 run must equal the source run's: a launch check"
+    },
+    {
+      "group": "P",
+      "id": "P9_rescore_works_on_the_memory_arms",
+      "pass": true,
+      "measured": "sum: files 5/5, controls passed True, own eval 19/19 rows, 3 multipath L-strata cells (delta!=0) and the headline cells consistent with the per-example CSV: True | mean: files 5/5, controls passed True, own eval 19/19 rows, 3 multipath L-strata cells (delta!=0) and the headline cells consistent with the per-example CSV: True",
+      "expected": "all files; controls pass; own eval reproduced; L-strata cells consistent",
+      "note": "per-pass readout and --eval-loops need nothing new: the memory carries no state between passes"
     }
   ]
 }

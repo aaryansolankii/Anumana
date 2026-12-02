@@ -1,3 +1,26 @@
+# Verification of harness v9.3 (CPU only; nothing trained beyond smoke scale)
+
+Run on 2 Dec 2026 on the final `train.py` (sha256 6282f9590d0090ec...) and `tests/test_invariants.py` (sha256 f25766ece868c393...).
+
+v9.3 adds the D2 arms `looped_clean_sum` and `looped_clean_mean`: `looped_clean` plus one `KeyMemory`, with a sum read and a normalised read. It also adds `--args-from CKPT` and longest-path cells plus headline cells to `--rescore`. Every earlier arm, the task, the eval sets and the CSV columns are unchanged.
+
+| file | what it shows |
+|---|---|
+| `suite.log`, `verification_report.md`, `verification_results.json` | **230 of 230 checks pass** (v9.2.1: 209). Section L gains 12 checks: both new arms, exactly 0.0, on toy `shown`, the `hidden` format, `unit`, maze, sudoku and arith. Section P (new) has 9: gamma = 0 gives `looped_clean`'s logits exactly, also on noise-perturbed weights (P1); shared parameters, the RNG stream and the initial function are `looped_clean`'s, and sum and mean draw identical memory weights (P2); the module equals an explicit float64 recurrence F_t = Σ β v kᵀ to 2e-7, and the arms differ in one source line (P3); the sum read is linear in the number of identical writes and the mean read is constant (P4); the module is causal and an unmasked memory is detected by the probe (P5); gradient reaches W_o from zero init (P6); the budget line against `looped_clean` is printed (P7); `--args-from` takes the saved flags and the memory arms reproduce the source run's step-0 loss (P8); `--rescore` works on both arms, with L-strata and headline cells consistent with the per-example CSV (P9). `section_P_first_run.log` is the first run of section P alone. |
+| `arm_fingerprints_v93.json` | **48 of 48 earlier fingerprints identical**; 56 entries with the two new arms. |
+| `smoke_toy_unit_regression_v93.log`, `smoke_toy_unit_regression_v921.log` | the same unit-weight smoke (`looped_clean`, `looped_clean_ws`, `dense_flops`, `--eval-multipath`) in both trees: training rows and the 300 eval rows per arm identical apart from timing and the `harness` column. |
+| `flops_v93.json` | real `small` preset, `unit`, T=69, R=4: looped_clean 22,576,640 parameters / 7.785 GFLOP per example; looped_clean_sum and looped_clean_mean 22,675,458 / 7.843 (x1.0044 parameters, x1.0075 FLOPs; matrix products only, as for every arm). `shown` (T=93) figures are in the file. |
+| `smoke_toy_part1.log`, `smoke_toy_part2.log` | `--smoke --task toy`, all 14 arms, `shown`, as two calls (6 + 8 arms). Exit 0; 36 + 48 causality probes, all 0.0. |
+| `smoke_toy_unit_memory_arms.log`, `smoke_maze_memory_arms.log` | both new arms on `unit` with `--eval-multipath`, and on maze. Exit 0. The log lines carry `mem-write … read … gamma …`. |
+| `smoke_rescore_memory_arms.log`, `rescore_example/` | `--rescore` of both unit smoke checkpoints: exit 0, own eval reproduced (19 of 19 rows), readout control passes, `[cells]` headline lines. The numbers describe a 20-step model. |
+| `args_from_source_run_v9_tree.log`, `args_from_v9_checkpoint.log` | `--args-from` on a checkpoint written by the **v9** tree (as the existing seed-0 run was): 76 options taken; both memory arms train, and their step-0 loss equals the v9 source run's (3.483601). |
+| `d2_criterion_strata.json` | sizes of the D2 criterion cells: on the standard N=12 set only 37 queries with L>=5 (34 with delta != 0) and 90 with P>=3 (72); on the multi-path set 186 / 147 and 551 / 435. |
+| `v93_build/` | the patch scripts (v9.2.1 to v9.3) and the measurement scripts. |
+
+Not verified: anything on a GPU, the Modal wrapper, any training beyond 20 smoke steps. Files below this line describe earlier versions.
+
+---
+
 # Verification of harness v9.2.1 (CPU only; no real checkpoint rescored)
 
 Run on 2 Dec 2026, same machine, on the final `train.py` (sha256 687d887dbf526127...) and `tests/test_invariants.py` (sha256 a5d689108d6be377...).

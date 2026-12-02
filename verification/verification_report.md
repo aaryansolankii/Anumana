@@ -1,8 +1,8 @@
 # CARMA structural verification
 
-`carma-tiny` | torch 2.14.1+cpu | 2026-12-02 16:46:32
+`carma-tiny` | torch 2.14.1+cpu | 2026-12-02 19:38:22
 
-**209 of 209 checks passed.**
+**230 of 230 checks passed.**
 
 Every check is weight-independent: it follows from the architecture, not from
 training. The model is untrained, so nothing here speaks to reasoning quality.
@@ -131,7 +131,7 @@ the tokens the model is given.
 |---|---|---|---|---|
 | J1_meta_count_matches_real | PASS | 1,880,990 vs 1,880,990 | equal |  |
 | J2_flops_grow_with_depth | PASS | 0.551 -> 1.449 GFLOP | increasing | R = 1 -> 4; parameter count unchanged at 1,880,990 |
-| J3_walltime_grows_with_depth | PASS | 54 ms -> 201 ms | increasing |  |
+| J3_walltime_grows_with_depth | PASS | 25 ms -> 77 ms | increasing |  |
 | J4_config_roundtrip | PASS | identical | identical |  |
 
 ## K. Depth extrapolation and initialisation
@@ -159,6 +159,8 @@ the tokens the model is given.
 | L1_toy_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_toy_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_toy_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_toy_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_toy_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_maze_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -171,6 +173,8 @@ the tokens the model is given.
 | L1_maze_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_maze_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_maze_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_sudoku_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -183,6 +187,8 @@ the tokens the model is given.
 | L1_sudoku_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_sudoku_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_sudoku_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_arith_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -195,6 +201,8 @@ the tokens the model is given.
 | L1_arith_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_arith_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
+| L1_arith_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L7_toy_hidden_format_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
@@ -207,8 +215,12 @@ the tokens the model is given.
 | L7_toy_hidden_format_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L8_toy_unit_format_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
 | L8_toy_unit_format_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
+| L8_toy_unit_format_looped_clean_sum | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
+| L8_toy_unit_format_looped_clean_mean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
 | L6_sparse_moe_path_rounding_bounded | PASS | max 0.0e+00; nonzero in 0 of 45 MoE arm-task pairs | < 1e-4 | NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise |
 | L2_detects_legacy_leak_dense_workspace | PASS | max|dlogit| 1.599e+00 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
 | L2_detects_legacy_leak_grounded | PASS | max|dlogit| 9.627e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
@@ -252,7 +264,7 @@ the tokens the model is given.
 | M9b_oracles_count_solutions_not_assume_one | PASS | maze with two shortest paths -> None; empty sudoku -> None | None, None | an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9 |
 | M10a_v8_checkpoint_audits_as_hidden | PASS | 12 audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling 0.42 | loads; ceiling reported | a checkpoint whose saved args predate --edge-weights |
 | M10b_v8_checkpoint_resumes_only_as_hidden | PASS | shown run refused: True; hidden run continued 4 -> 6 steps | refused under shown; continues under hidden --allow-unidentifiable |  |
-| M11_eval_csv_carries_oracle_ceiling | PASS | 57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.1.csv | columns present; older CSVs never appended to |  |
+| M11_eval_csv_carries_oracle_ceiling | PASS | 57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.3.csv | columns present; older CSVs never appended to |  |
 | M12_gate_flag | PASS | 0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True | pass / FAILED | main() exits with status 3 when a gated run fails |
 
 ## N. looped_clean_ws = looped_clean + the causal slot workspace, one variable (v9.1)
@@ -292,3 +304,17 @@ the tokens the model is given.
 | O11_rescore_takes_the_model_from_the_checkpoint | PASS | explicit options of an empty command line: {}; --toy-values 7 --preset small ignored: ['preset', 'toy_values']; params 216,000 = the run's; default sizes [6, 8] = the run's; exit 0 | ignored; identical model | main(['--rescore', ...]) path; --multipath-per-stratum 0 and --no-untrained-control honoured |
 | O12_rescore_guards_and_report | PASS | non-causal model failed: True after every file was written: True, failure in the JSON: '[causal]'; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True | written then failed, refused, True, True, True | v9.2.1: the causality probe still fails the rescore, but only after the files are written; a pre-v8 checkpoint is refused before scoring |
 | O13_readout_control_tiers_and_files_before_failure | PASS | tiers (0,-) (1e-4,-) (2.8e-3,1.0) (2.8e-3,0.999) (1e-2,1.0) (1.1e-2,1.0): [True, True, True, False, True, False]; strict_fp32 sets TF32 (False, False) and restores (True, True); strict bound forced below the gap: exit 0, verdicts ['pass (relaxed)']; both bounds forced below: exit 4, 10 of 10 files written for both checkpoints, 2 failures in the looped JSON, dense JSON passed: True; WARNING after the files: True | T T T F T F; (False, False); restored; 0 relaxed; 4, all files, failures recorded | strict <= 1e-4; relaxed <= 1e-2 only with last-pass = model answer on 1.0; controls never stop a rescore before its files exist |
+
+## P. Key-addressed memory arms looped_clean_sum / looped_clean_mean (v9.3)
+
+| check | result | measured | expected | note |
+|---|---|---|---|---|
+| P1_gamma_zero_reproduces_looped_clean_logits_exactly | PASS | unit/zero/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 2.09); unit/zero/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 1.70); unit/scaled/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 3.24); unit/scaled/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 2.15); shown/zero/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 2.79); shown/zero/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 1.62); shown/scaled/sum: closed 0.0e+00, noisy closed 0.0e+00 (open 4.97); shown/scaled/mean: closed 0.0e+00, noisy closed 0.0e+00 (open 2.36) | 0.0 (required <= 1e-5) | close_memory_() sets gamma = 0; also on noise-perturbed weights (memory and shared), against looped_clean with the same shared weights |
+| P2_shared_parameters_rng_and_initial_function_are_looped_clean | PASS | unit/zero/sum: shared True, rng True, init diff 0; unit/zero/mean: shared True, rng True, init diff 0; unit/scaled/sum: shared True, rng True, init diff 2.6; unit/scaled/mean: shared True, rng True, init diff 2.3; shown/zero/sum: shared True, rng True, init diff 0; shown/zero/mean: shared True, rng True, init diff 0; shown/scaled/sum: shared True, rng True, init diff 3.3; shown/scaled/mean: shared True, rng True, init diff 3 | bit-identical; zero init: 0.0; scaled: differs | memory drawn from a private generator; W_o = 0 under --out-init zero; sum and mean draw identical memory weights |
+| P3_memory_is_the_D2_formula_and_the_arms_differ_in_one_line | PASS | rel. error vs float64 recurrence F_t = sum beta v k^T, o = F q: sum 1.8e-07, mean 1.6e-07, output 9.8e-07; lines of KeyMemory.forward reading the flag: 1 (o = o / (self.eps + S.abs().sum(-1, keepdim=True)) if self.n...); d_k, d_v = 32, 64 | < 1e-5; 1 line | the reference is an explicit loop over t in float64 with the cumulative outer product; the mean read divides by eps + sum_{j<=t} beta_j |k_j . q_t| |
+| P4_sum_read_counts_writes_mean_read_does_not | PASS | n identical writes, n = 1..5: sum read / (n x single) - 1 max 6.2e-07; mean read change 3.1e-06 | sum linear in n; mean constant | the property D2 tests: a normalised read is count-blind |
+| P5_memory_causal_and_unmasked_memory_detected | PASS | module: max |d out| at <= p after perturbing h > p: 0.0e+00; the arm's causality probe on an unmasked memory: sum 2.38e+00, mean 8.97e-01 | 0.0; > 0 (leak detected) | section L probes both arms on toy (shown, hidden format, unit), maze, sudoku and arith; this is the negative control that the probe has power on these arms |
+| P6_gradient_reaches_W_o_from_zero_init | PASS | sum: max |grad W_o| 2.47e-01, max |W_o| 0.0, gamma 1.0, visits 2; mean: max |grad W_o| 1.95e-01, max |W_o| 0.0, gamma 1.0, visits 2 | > 0 with W_o = 0; gamma 1; R visits | gamma starts at 1 so W_o is not stuck at its zero init |
+| P7_budget_against_looped_clean_printed | PASS | sum: exit 0, memory 12,354 params (formula 12,354); vs looped_clean: params 228,354 vs 216,000 (+12,354, x1.057) | GFLOP/ex 0.019 vs 0.017 (+0.002, x1.093) | key memory, sum read, d_k 32 d_v 64, 2 visit | mean: exit 0, memory 12,354 params (formula 12,354); vs looped_clean: params 228,354 vs 216,000 (+12,354, x1.057) | GFLOP/ex 0.019 vs 0.017 (+0.002, x1.093) | key memory, mean read, d_k 32 d_v 64, 2 visi | one 'vs looped_clean' line per run; memory params = D(1+2 d_k+d_v) + d_v D + 2 | real small-preset figures: verification/flops_v93.json |
+| P8_args_from_reproduces_the_run_flags | PASS | 79 options taken; never taken: ['args_from', 'arms', 'audit', 'audit_out']...; explicit --lr kept: True; taken values equal the saved ones: True; step-0 loss: looped_clean 3.483601, looped_clean_sum 3.483601, looped_clean_mean 3.483601 | taken = saved; skip list never taken; one step-0 loss | zero-init memory + same seed + same flags => same first batch and same initial function, so the step-0 loss of a D2 run must equal the source run's: a launch check |
+| P9_rescore_works_on_the_memory_arms | PASS | sum: files 5/5, controls passed True, own eval 19/19 rows, 3 multipath L-strata cells (delta!=0) and the headline cells consistent with the per-example CSV: True | mean: files 5/5, controls passed True, own eval 19/19 rows, 3 multipath L-strata cells (delta!=0) and the headline cells consistent with the per-example CSV: True | all files; controls pass; own eval reproduced; L-strata cells consistent | per-pass readout and --eval-loops need nothing new: the memory carries no state between passes |

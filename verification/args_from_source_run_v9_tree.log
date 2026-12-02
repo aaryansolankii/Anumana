@@ -1,0 +1,50 @@
+device=cpu task=toy arms=['looped_clean'] seeds=[0] bf16=False compile=False attn=sdpa
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [oracle] N=6 ceiling of a token-only oracle (edge weights unit): nondesc 1.000 (n=367)  self 1.000 (n=89)  hop1 1.000 (n=45)  hop2 1.000 (n=11)  hop3plus 1.000 (n=9)
+  [oracle] N=8 ceiling of a token-only oracle (edge weights unit): nondesc 1.000 (n=390)  self 1.000 (n=74)  hop1 1.000 (n=33)  hop2 1.000 (n=13)  hop3plus 1.000 (n=8)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 10 steps
+[run] toy_looped_clean_seed0_w-unit | params 216,000 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | edge-weights unit (T=29, vocab 22) | loop-embed learned | 0.017 GFLOP/ex | 27.0 tok/ex | steps 0->10 | batch 2
+       arm definition: {'arm': 'looped_clean', 'harness': 'v9', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'edge_weights': 'unit', 'oracle_ceiling': {'nondesc': 1.0, 'self': 1.0, 'hop1': 1.0, 'hop2': 1.0, 'hop3plus': 1.0}, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.217 (copy 0.37, oracle 1.00, n=521)  nondesc 0.232 (copy 1.00, oracle 1.00, n=367)  self 0.169 (copy 0.20, oracle 1.00, n=89)  hop1 0.178 (copy 0.24, oracle 1.00, n=45)  hop2 0.182 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.333 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.224 (copy 0.34, oracle 1.00, n=518)  nondesc 0.228 (copy 1.00, oracle 1.00, n=390)  self 0.257 (copy 0.22, oracle 1.00, n=74)  hop1 0.152 (copy 0.06, oracle 1.00, n=33)  hop2 0.231 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.000 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.1250 (history 0.125)
+  step      0/10  ex 2  loss 3.4836  acc 0.0000  cos 0.2698  29 tok/s
+      [eval] N=6 answer            all 0.182 (copy 0.37, oracle 1.00, n=521)  nondesc 0.177 (copy 1.00, oracle 1.00, n=367)  self 0.202 (copy 0.20, oracle 1.00, n=89)  hop1 0.178 (copy 0.24, oracle 1.00, n=45)  hop2 0.273 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.111 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.199 (copy 0.34, oracle 1.00, n=518)  nondesc 0.205 (copy 1.00, oracle 1.00, n=390)  self 0.243 (copy 0.22, oracle 1.00, n=74)  hop1 0.061 (copy 0.06, oracle 1.00, n=33)  hop2 0.154 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.2500 (history 0.125, 0.250)
+  step      5/10  ex 12  loss 1.9560  acc 0.0000  cos 0.3606  152 tok/s
+      [eval] N=6 answer            all 0.184 (copy 0.37, oracle 1.00, n=521)  nondesc 0.191 (copy 1.00, oracle 1.00, n=367)  self 0.146 (copy 0.20, oracle 1.00, n=89)  hop1 0.222 (copy 0.24, oracle 1.00, n=45)  hop2 0.182 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.111 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.214 (copy 0.34, oracle 1.00, n=518)  nondesc 0.215 (copy 1.00, oracle 1.00, n=390)  self 0.216 (copy 0.22, oracle 1.00, n=74)  hop1 0.121 (copy 0.06, oracle 1.00, n=33)  hop2 0.231 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.500 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.125, 0.250, 0.000)
+  step      9/10  ex 20  loss 3.1856  acc 0.0000  cos 0.4106  133 tok/s
+  [ckpt] step 10 -> smoke_ck\v9src\checkpoints\toy_looped_clean_seed0_w-unit_latest.pt
+  [gate] looped_clean: copy strata not learned (nondesc 0.191 self 0.146 (>= 0.9)) -- REPORT AS A FAILED RUN
+  [smoke] resuming to continue 10 -> 20
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [eval] fixed sets: N=6: 521 ex, strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9} (4,096 draws); N=8: 518 ex, strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8} (2,048 draws)
+  [oracle] N=6 ceiling of a token-only oracle (edge weights unit): nondesc 1.000 (n=367)  self 1.000 (n=89)  hop1 1.000 (n=45)  hop2 1.000 (n=11)  hop3plus 1.000 (n=9)
+  [oracle] N=8 ceiling of a token-only oracle (edge weights unit): nondesc 1.000 (n=390)  self 1.000 (n=74)  hop1 1.000 (n=33)  hop2 1.000 (n=13)  hop3plus 1.000 (n=8)
+  [converge] stop when train exact-match on 'hop3plus' (8 fixed ex, own seed) gains < 0.005 over 5 evals; cap 20 steps
+[resume] toy_looped_clean_seed0_w-unit from step 10 (580 tokens)
+[run] toy_looped_clean_seed0_w-unit | params 216,000 | residual init param_depth: n_res 4 scale 0.354 | out-init zero | pos-enc rope | lr 0.0003 | edge-weights unit (T=29, vocab 22) | loop-embed learned | 0.017 GFLOP/ex | 27.0 tok/ex | steps 10->20 | batch 2
+       arm definition: {'arm': 'looped_clean', 'harness': 'v9', 'weight_tied': True, 'workspace': False, 'moe': False, 'pondernet': False, 'aux_losses': False, 'bptt': 'full', 'loop_branch_scale': '1/R', 'sandwich_norm': True, 'pos_enc': 'rope', 'out_init': 'zero', 'residual_init': 'param_depth', 'init_n_res': 4, 'res_scale': 0.3535533905932738, 'loop_embed': 'learned', 'causal_probe_dlogit': 0.0, 'causal_probe_dlogit_sparse_moe': '', 'edge_weights': 'unit', 'oracle_ceiling': {'nondesc': 1.0, 'self': 1.0, 'hop1': 1.0, 'hop2': 1.0, 'hop3plus': 1.0}, 'tokens_per_example': 27.0, 'chain_tokens_per_example': 0}
+      [eval] N=6 answer            all 0.192 (copy 0.37, oracle 1.00, n=521)  nondesc 0.202 (copy 1.00, oracle 1.00, n=367)  self 0.124 (copy 0.20, oracle 1.00, n=89)  hop1 0.222 (copy 0.24, oracle 1.00, n=45)  hop2 0.273 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.220 (copy 0.34, oracle 1.00, n=518)  nondesc 0.236 (copy 1.00, oracle 1.00, n=390)  self 0.230 (copy 0.22, oracle 1.00, n=74)  hop1 0.061 (copy 0.06, oracle 1.00, n=33)  hop2 0.154 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.125, 0.250, 0.000, 0.000)
+  step     10/20  ex 22  loss 2.4872  acc 0.0000  cos 0.4243  46 tok/s
+      [eval] N=6 answer            all 0.211 (copy 0.37, oracle 1.00, n=521)  nondesc 0.213 (copy 1.00, oracle 1.00, n=367)  self 0.247 (copy 0.20, oracle 1.00, n=89)  hop1 0.133 (copy 0.24, oracle 1.00, n=45)  hop2 0.182 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.234 (copy 0.34, oracle 1.00, n=518)  nondesc 0.241 (copy 1.00, oracle 1.00, n=390)  self 0.216 (copy 0.22, oracle 1.00, n=74)  hop1 0.212 (copy 0.06, oracle 1.00, n=33)  hop2 0.231 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.125, 0.250, 0.000, 0.000, 0.000)
+  step     15/20  ex 32  loss 1.8105  acc 0.5000  cos 0.4506  188 tok/s
+      [eval] N=6 answer            all 0.219 (copy 0.37, oracle 1.00, n=521)  nondesc 0.223 (copy 1.00, oracle 1.00, n=367)  self 0.236 (copy 0.20, oracle 1.00, n=89)  hop1 0.156 (copy 0.24, oracle 1.00, n=45)  hop2 0.182 (copy 0.18, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, oracle 1.00, n=9)
+      [eval] N=8 answer            all 0.228 (copy 0.34, oracle 1.00, n=518)  nondesc 0.231 (copy 1.00, oracle 1.00, n=390)  self 0.203 (copy 0.22, oracle 1.00, n=74)  hop1 0.242 (copy 0.06, oracle 1.00, n=33)  hop2 0.308 (copy 0.15, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, oracle 1.00, n=8)
+      [converge] train exact-match hop3plus = 0.0000 (history 0.125, 0.250, 0.000, 0.000, 0.000, 0.000)
+  step     19/20  ex 40  loss 2.4051  acc 0.0000  cos 0.4660  203 tok/s
+  [ckpt] step 20 -> smoke_ck\v9src\checkpoints\toy_looped_clean_seed0_w-unit_latest.pt
+  [gate] looped_clean: copy strata not learned (nondesc 0.223 self 0.236 (>= 0.9)) -- REPORT AS A FAILED RUN
+
+wrote smoke_ck\v9src\logs\summary_toy.json
+  looped_clean    lr 0.0003   seed 0  steps     10  examples          20  params      216,000  completed  copy-gate FAILED
+  looped_clean    lr 0.0003   seed 0  steps     20  examples          40  params      216,000  completed  copy-gate FAILED
+wrote smoke_ck\v9src\logs\results_toy.md

@@ -1,6 +1,6 @@
 # run_plan_v9.md: identifiable toy task, about 8 A100-hours
 
-Harness v9 (`carma_source.tar.gz` v9); **Phase W, added 2 Dec 2026, needs harness v9.1** (`carma_source.tar.gz` v9.1, which adds one arm and changes nothing else); **Phase R, added the same day, needs harness v9.2.1** (v9.2 adds per-example scoring and `--rescore`; v9.2.1 fixes its controls; no model or training change). This plan launches nothing. Each block is one command. **Phase 0 is a gate: no other run is launched until it passes.**
+Harness v9 (`carma_source.tar.gz` v9); **Phase W, added 2 Dec 2026, needs harness v9.1** (`carma_source.tar.gz` v9.1, which adds one arm and changes nothing else); **Phase R, added the same day, needs harness v9.2.1** (v9.2 adds per-example scoring and `--rescore`; v9.2.1 fixes its controls; no model or training change). **Phase D2, added the same day, needs harness v9.3** (two memory arms, `--args-from`, L-strata cells in `--rescore`). This plan launches nothing. Each block is one command. **Phase 0 is a gate: no other run is launched until it passes.**
 
 ## What changed since run_plan_v8.md
 
@@ -358,6 +358,134 @@ No step time below is measured. Seconds per step = 512 × 71 / tok/s; the existi
 5. **If `looped_clean_ws` wins,** the gain is confounded with 71% more compute and 13% more parameters until a FLOP-matched `looped_clean` (`--r 7` or `--r 8`) has been run.
 6. **W2** decides whether the loop-vs-dense result holds on a second seed of the loop arm. **W3** decides whether the dense arm's deficit survives its other learning rate. Until both are in, the loop-vs-dense figures above rest on one seed and one dense learning rate.
 7. Two seeds per loop arm. `claims_v2.md` asks for five.
+
+## Phase D2: does a sum-preserving memory give the loop path counting? (v9.3; about 3.7–4.3 h)
+
+Added 2 Dec 2026. Design D2 of `research_v10.md`. Nothing here has been run. Phases 0–5, R and W are unchanged.
+
+**Why.** Per the D2 brief (rescore of `looped_clean` seed 0, N=12, δ ≠ 0; these figures were not recomputed for this plan):
+
+- `looped_clean` accuracy falls with the number of paths: 0.89 / 0.89 / 0.83 / 0.81 / 0.61 / 0.65 / 0.18 for P = 1 to 7+.
+- It also falls with the longest path: 0.78 / 0.87 / 0.88 / 0.81 / 0.62 / 0.28 for L = 1 to 6.
+- Errors at high P are mostly off by one.
+- The dense arm answers P=2 as P=1 in 437 of its 498 errors there.
+
+A read that sums matching writes can represent a count; a normalised (mean) read cannot (`verification` check P4). D2 adds one such memory to the loop and, as its control, the same memory with the normalised read.
+
+### The arms
+
+`looped_clean_sum` and `looped_clean_mean` are `looped_clean` plus one module, `KeyMemory`, visited once per loop pass. Here h is the core's output at each position.
+
+```
+beta_j = sigmoid(w_beta . h_j)            k_j = W_k h_j / ||W_k h_j||       v_j = W_v h_j
+q_t    = W_q h_t / ||W_q h_t||            F_t = sum_{j<=t} beta_j v_j k_j^T   (d_k = 32, d_v = 64)
+sum:   o_t = F_t q_t
+mean:  o_t = F_t q_t / (eps + sum_{j<=t} beta_j |k_j . q_t|)      eps = 1e-6   <- the one line
+h_t   <- h_t + gamma * W_o o_t
+```
+
+- **Placement.** The memory goes where `looped_clean_ws` puts its workspace: on the core output, inside the loop branch, before N_post and the 1/R scale: `c = Core(u); c = KeyMemory(c); s ← s + (1/R)·N_post(c − u)`. It is recomputed from the current states on every pass; nothing is carried between passes.
+- **One module and one line.** One `forward` (`LoopedClean.forward`) serves all three arms. The memory is the only addition. The two memory arms build the same module with identical weights and differ in the single line that divides by the denominator (checks P2, P3).
+- **Computation.** `o = S v` with `S[t, j] = beta_j (k_j · q_t)` for j ≤ t and exactly 0 for j > t. This equals F_t q_t (check P3: matches an explicit float64 recurrence to 2e-7) without storing a (T, d_v, d_k) state.
+- **Init.** Shared parameters and the global RNG stream are bit-identical to `looped_clean` under the same seed (the memory is drawn from a private generator). W_o is zero under the default `--out-init zero`, and gamma = 1. So both arms start as `looped_clean`'s function, and their step-0 loss equals `looped_clean`'s.
+- **Checked on CPU.**
+  - With gamma = 0 the logits equal `looped_clean`'s exactly (0.0), also on noise-perturbed weights (P1).
+  - The causality probe is exactly 0.0 on toy (`shown`, the `hidden` format, `unit`), maze, sudoku and arith (section L).
+  - An unmasked memory swapped in is detected (P5).
+  - Gradient reaches W_o from its zero init (P6).
+- **A property to keep in mind.** N_post is a per-token RMS norm of the whole branch `c − u + gamma·W_o·o`. A count carried by the size of the sum read therefore survives only relative to the rest of the branch: the branch's direction changes with |o| as long as c − u is not negligible. This placement was asked for. It is a reason a null result would not rule the mechanism out.
+
+### Budget
+
+Measured on the real `small` preset with `measure_flops_per_example` (`verification/flops_v93.json`), `unit`, model input T=69, R=4:
+
+| arm | parameters | GFLOP/example | against `looped_clean` |
+|---|---|---|---|
+| looped_clean | 22,576,640 | 7.785 | |
+| looped_clean_sum | 22,675,458 | 7.843 | parameters ×1.0044 (+98,818); FLOPs ×1.0075 |
+| looped_clean_mean | 22,675,458 | 7.843 | the same (the division is elementwise) |
+
+The FLOP counter counts matrix products only, as for every arm in this plan. **`looped_clean` at the same R is the fair control.** Each run prints this comparison at start-up.
+
+### Commands
+
+The flags of the existing `looped_clean` seed-0 run were not available to this build: they are in its checkpoint. v9.3 adds `--args-from CKPT`. It sets every run option from the checkpoint's saved arguments, except `--arms`, `--seeds`, `--ckpt-dir`, `--log-dir` and `--device`. Options given explicitly win. So the commands below use exactly that run's flags (12,000 steps, lr 3e-4, `--train-rebalance`, unit weights, per the brief) without restating them.
+
+```bash
+SRC=/runs/v9_a1_looped_unit_12k/checkpoints/toy_looped_clean_seed0_w-unit_latest.pt
+OUT=/runs/v93_d2_unit_12k
+D2="--args-from $SRC --eval-multipath --ckpt-dir $OUT/checkpoints --log-dir $OUT/logs"
+
+# D2a  the arm under test
+python train.py $D2 --arms looped_clean_sum  --seeds 0
+# D2b  the same memory with the normalised read
+python train.py $D2 --arms looped_clean_mean --seeds 0
+# D2c  seed control: the loop alone, second seed
+python train.py $D2 --arms looped_clean      --seeds 1
+
+# then rescore the three, and the existing seed-0 loop under v9.3 (adds the L-strata cells)
+python train.py --rescore $OUT/checkpoints/toy_looped_clean_sum_seed0_w-unit_latest.pt \
+                          $OUT/checkpoints/toy_looped_clean_mean_seed0_w-unit_latest.pt \
+                          $OUT/checkpoints/toy_looped_clean_seed1_w-unit_latest.pt --eval-vars 8
+python train.py --rescore $SRC --eval-vars 8
+```
+
+- **Modal wrapper.** These are `train.py` arguments; pass them through `modal_run.py` as before. That wrapper was not available to this build.
+- **Explicit flags.** `--eval-multipath` is the only setting added to the run's own. It scores the multi-path set at every eval, so learning curves exist for the criterion cells. The three runs have different tags and can run at the same time.
+- **Shared with Phase W.** D2c has tag `toy_looped_clean_seed1_w-unit`, the same run as Phase W's W2. If W2 has been run with the seed-0 run's flags, do not run D2c again.
+- **Output.** Rescore output goes to `$OUT/rescore_v9.3/` and `/runs/v9_a1_looped_unit_12k/rescore_v9.3/`.
+
+### Check in the first minute of D2a and D2b
+
+1. `[args-from] … (written by harness v9): N options taken: {…}`. Check that the list shows `"steps": 12000`, `"lr": 0.0003`, `"train_rebalance": true` and `"edge_weights": "unit"`. The next line shows what was explicit (`eval_multipath`) and what is never taken.
+2. `[causal] looped_clean_sum: … = 0.000e+00  OK`, and the oracle line at 1.000 on every stratum.
+3. `[run] toy_looped_clean_sum_seed0_w-unit | params 22,675,458 | … 7.843 GFLOP/ex`, then `vs looped_clean: params 22,675,458 vs 22,576,640 (+98,818, x1.004) | GFLOP/ex 7.843 vs 7.785 …`.
+4. **The step-0 `loss` equals the step-0 loss of `toy_looped_clean_seed0_w-unit`** on the same hardware: same flags, same seed, same first batch, same initial function. On CPU at smoke scale all three print 3.483601 (check P8). A different value means the flags or the data differ from the source run's; stop.
+5. Each log line ends `mem-write <RMS> read <RMS> gamma <g>`. mem-write is 0.0000 at step 0 (W_o = 0). If it stays at 0.0000, the memory gets no gradient; stop and report.
+
+### Success criterion
+
+Read from the v9.3 rescore of the final checkpoints. Each `rescore_<tag>.json` has `headline_cells`, and the log prints them as `[cells] multipath N=12: P>=3,delta!=0 k/n = acc [lo, hi] | L>=5,delta!=0 …`. The source is `cells_<tag>.csv`, set `multipath`.
+
+| cell | set | n | single shift | copy |
+|---|---|---|---|---|
+| P ≥ 3, δ ≠ 0 | multi-path N=12 | 435 | 0.083 | 0.129 |
+| L ≥ 5, δ ≠ 0 | multi-path N=12 | 147 | 0.122 | 0.170 |
+
+**Success:** on both cells, `looped_clean_sum`'s Wilson 95% interval lies entirely above `looped_clean_mean`'s and above `looped_clean` seed 0's.
+
+- **Why the multi-path set and δ ≠ 0.** The standard N=12 set holds only 37 queries with L ≥ 5 (34 with δ ≠ 0) and 90 with P ≥ 3 (72), too few to separate intervals. The multi-path set holds 186 / 147 and 551 / 435. When δ = 0 the answer is z_y whatever the count, so those queries carry no path-count information. The all-δ cells are printed and stored too; the criterion above is my choice of reading, and the all-δ version can be substituted.
+- **What the criterion can resolve.** Non-overlapping Wilson intervals need a gap of about 8–9 points at n=435 and 12–16 points at n=147 (accuracy between 0.3 and 0.8). One seed per memory arm.
+- **The seed control.** `looped_clean` seed 1 sets the noise floor. If seeds 0 and 1 of `looped_clean` differ on a cell by as much as the sum arm's gain, report that cell as not separated from seed variance, even if the intervals do not overlap.
+
+### Reading the result
+
+| outcome | reading | next |
+|---|---|---|
+| sum above mean and loop on both cells | a count-preserving read helps the loop count paths | seeds 1–2 of both memory arms; evaluate with gamma = 0 (`close_memory_`) to show the gain needs the memory |
+| sum ≈ mean, both above loop | the memory helps, but not through counting | |
+| sum ≈ mean ≈ loop | no effect at this placement and budget | check mem-write RMS (unused memory?); the N_post caveat above; a placement after N_post |
+| mean above sum | the normalised read is easier to optimise | |
+
+The per-P and per-L curves (`cells_<tag>.csv` with `P_stratum` P=0, 1, 2, ≥3 and `L_stratum` L=0 to ≥5; finer P and L from `examples_<tag>.csv`) and the per-pass readout (`passes_<tag>.csv`) show where any gain comes from.
+
+### Hours
+
+No step time below is measured. The memory adds 0.75% of matrix-product FLOPs plus a few elementwise operations. Each D2 run should take about the wall time of the existing `looped_clean` seed-0 run, plus the multi-path eval: about 1,200 extra examples at each of 24 evals.
+
+| run | step (estimate) | runs | h / run |
+|---|---|---|---|
+| D2a, D2b | 0.35–0.40 s (looped_clean's v8 estimate, +0–15%) | 2 | 1.24–1.42 |
+| D2c | 0.35 s | 1 | 1.24 |
+| rescores (4 checkpoints) | | | about 0.1 in all |
+| **total** | | 3 (2 if W2 exists) | **about 3.7–4.3 h** |
+
+Not in this phase:
+
+- seeds 1–2 of the memory arms;
+- an eval-time lesion with gamma = 0 (`close_memory_` exists; there is no CLI flag);
+- d_k / d_v sweeps (`MEM_DK`, `MEM_DV` are constants);
+- the D1 and D3 designs of `research_v10.md`.
 
 ## After the runs
 
