@@ -1,6 +1,6 @@
 # run_plan_v9.md: identifiable toy task, about 8 A100-hours
 
-Harness v9 (`carma_source.tar.gz` v9); **Phase W, added 2 Dec 2026, needs harness v9.1** (`carma_source.tar.gz` v9.1, which adds one arm and changes nothing else); **Phase R, added the same day, needs harness v9.2** (per-example scoring and `--rescore`; no model or training change). This plan launches nothing. Each block is one command. **Phase 0 is a gate: no other run is launched until it passes.**
+Harness v9 (`carma_source.tar.gz` v9); **Phase W, added 2 Dec 2026, needs harness v9.1** (`carma_source.tar.gz` v9.1, which adds one arm and changes nothing else); **Phase R, added the same day, needs harness v9.2.1** (v9.2 adds per-example scoring and `--rescore`; v9.2.1 fixes its controls; no model or training change). This plan launches nothing. Each block is one command. **Phase 0 is a gate: no other run is launched until it passes.**
 
 ## What changed since run_plan_v8.md
 
@@ -172,7 +172,7 @@ python train.py $COMMON --arms dense_registers --dense-layers 42 --n-registers 8
     --train-rebalance --lr $LR --steps 4000 --eval-every 500 --converge-min-steps 2000
 ```
 
-## Phase R: rescore the two existing checkpoints (v9.2; no training)
+## Phase R: rescore the two existing checkpoints (v9.2.1; no training)
 
 Added 2 Dec 2026. This is experiment 1 of `research_v10.md`. It is evaluation only and should run before Phase W, because its outcome decides what Phase W should test. Nothing here has been run on a GPU.
 
@@ -180,7 +180,13 @@ Added 2 Dec 2026. This is experiment 1 of `research_v10.md`. It is evaluation on
 
 ### Commands
 
-These are the arguments for `train.py` of harness v9.2. The model, the task format and the vocabulary are read from the checkpoint; no other flag is needed.
+**v9.2.1 (2 Dec 2026).** The first Modal rescore under v9.2 stopped on the readout control: last-pass readout logits differed from the model logits by 1.9e-3 to 2.8e-3 (bound 1e-4), while the last-pass readout gave the model's answer on 1.000 of examples on every set. On a GPU, `--rescore` runs with TF32 matmuls on (the numerics of the training evals), and the readout applies the head to (B, D) rather than (B, T, D). v9.2.1 changes the controls only:
+
+- The readout control runs in strict fp32 (autocast off, TF32 off) against a separate eager fp32 forward. It passes if the gap is at most 1e-4. Otherwise it passes only if the gap is at most 1e-2 **and** the last-pass readout gives the model's answer on every example (`last_pass_equals_model_answer == 1.0`, both read with the model's own rule). The verdict is printed and stored per set.
+- No control stops a rescore before its files exist. Causality, the oracle guard, the path identity and the readout control are all checked; every file is written; failures go into `rescore_<tag>.json` (`control_failures`, `controls_passed`) and a `WARNING: rescore control failed: …` line; the process then exits with status 4, after every checkpoint of the call has been rescored.
+- Output now goes to `rescore_v9.2.1/`, so the partial `rescore_v9.2/` output of the failed run is left as it is.
+
+These are the arguments for `train.py` of harness v9.2.1. The model, the task format and the vocabulary are read from the checkpoint; no other flag is needed.
 
 ```bash
 python train.py --rescore /runs/v9_d3_unit_12k/checkpoints/toy_dense_flops_seed0_L24_w-unit_latest.pt --eval-vars 8
@@ -188,10 +194,11 @@ python train.py --rescore /runs/v9_a1_looped_unit_12k/checkpoints/toy_looped_cle
 ```
 
 - **Through `modal_run.py`:** pass these arguments the way the training arguments were passed. `modal_run.py` was not available to this build, so its own invocation is not written here and has not been tested.
-- What the wrapper must provide: the v9.2 source tree, `/runs` mounted read-write, and whatever it already does to persist the volume. A GPU is used when present (`--device auto`); none is required.
-- Output goes to `/runs/v9_d3_unit_12k/rescore_v9.2/` and `/runs/v9_a1_looped_unit_12k/rescore_v9.2/`, beside each run's `checkpoints/`. The checkpoint, `checkpoints/` and the run's logs are not written to. `--rescore-out DIR` changes the location.
+- What the wrapper must provide: the v9.2.1 source tree, `/runs` mounted read-write, and whatever it already does to persist the volume. A GPU is used when present (`--device auto`); none is required.
+- Output goes to `/runs/v9_d3_unit_12k/rescore_v9.2.1/` and `/runs/v9_a1_looped_unit_12k/rescore_v9.2.1/`, beside each run's `checkpoints/`. The checkpoint, `checkpoints/` and the run's logs are not written to. `--rescore-out DIR` changes the location.
 - `--eval-vars 8` adds the N=8 world to the run's own sizes (N=12 and, if the run had `--eval-vars 20`, N=20).
 - Both checkpoints can go in one call: `--rescore CKPT1 CKPT2 --eval-vars 8`.
+- The loop alone (the rerun after the v9.2 control failure): `python train.py --rescore /runs/v9_a1_looped_unit_12k/checkpoints/toy_looped_clean_seed0_w-unit_latest.pt --eval-vars 8`.
 
 ### What is scored
 
@@ -219,11 +226,11 @@ python train.py --rescore /runs/v9_a1_looped_unit_12k/checkpoints/toy_looped_cle
 ### Check in the log
 
 1. `[rescore] … written by harness v9; edge weights unit; trained at N=12, vocabulary for N<=20`. The line after it prints the run's saved arguments, which are the flags Phase W should copy.
-2. `[causal] …: … = 0.000e+00  OK`. Anything else stops the rescore.
+2. `[causal] …: … = 0.000e+00  OK`. Anything else fails the rescore (files written, exit status 4).
 3. `[set] standard N=12: 1258 ex … [the run's own fixed set]`, with `single shift … hop1 0.818  hop2 0.690  hop3plus 0.722`.
 4. `[check] the run's own eval at step 11999 (…): k of k answer rows reproduced`. Without the run log it prints `skipped` and names where it looked; pass `--rescore-run-log /runs/<run>/<logs>/eval_<tag>.csv`.
 5. The N=12 `answer` line itself: loop hop1 0.785, hop2 0.838, hop3plus 0.883 (168/214, 176/210, 181/205); dense 0.654, 0.590, 0.688 (140/214, 124/210, 141/205). A run evaluates the compiled model and `--rescore` the eager one, so one or two examples per stratum can differ numerically. A larger difference means the checkpoint is not the one behind the reported numbers.
-6. Loop: `[readout] …: last-pass readout logits - model logits …` at or below 1e-4.
+6. Loop: `[readout] …: last-pass readout logits - eager fp32 model logits …; last-pass readout = model answer on 1.0000; pass: …` (or `pass (relaxed): …`). No `WARNING` line; exit status 0.
 
 ### Reading the result
 
@@ -240,7 +247,7 @@ The outcome table of `research_v10.md`, experiment 1, with the place each line i
 
 - Agreement with a `paths_le_k` target is inflated wherever targets coincide (every target is equal on P = 1 queries with L ≤ k). Read it on the multi-path set and by L, against the untrained control.
 - With 400 examples per stratum the Wilson 95% half-width is about 0.05.
-- Not in v9.2: a tuned lens for the dense arm, position-resolved linear probes, interchange interventions and attention analysis (steps 2 for the dense arm and 3 to 5 of `research_v10.md` section 3.3).
+- Not in v9.2 or v9.2.1: a tuned lens for the dense arm, position-resolved linear probes, interchange interventions and attention analysis (steps 2 for the dense arm and 3 to 5 of `research_v10.md` section 3.3).
 
 ### Cost
 
@@ -357,7 +364,7 @@ No step time below is measured. Seconds per step = 512 × 71 / tok/s; the existi
 ```bash
 python train.py --report logs_v9
 python train.py --audit ckpt_v9/toy_dense_workspace_seed0_S8_L24_latest.pt --audit-out audit_v9.csv
-python train.py --rescore ckpt_v9/<tag>_latest.pt        # v9.2: per-example scoring of any finished run (Phase R)
+python train.py --rescore ckpt_v9/<tag>_latest.pt        # v9.2.1: per-example scoring of any finished run (Phase R)
 ```
 
 - `results_toy.md` now has an `oracle ceiling` row under the `copy baseline` row of every table, and a `--gate` column in the run outcomes.

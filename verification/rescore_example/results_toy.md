@@ -1,4 +1,4 @@
-# Results (toy, harness v9.2; rows written by v9 / v9.1 / v9.2)
+# Results (toy, harness v9.2.1; rows written by v9 / v9.1 / v9.2 / v9.2.1)
 
 Final evaluation of every run. One row per run (variant x lr x seed); seeds are never pooled. Cells: accuracy [Wilson 95%]. The `copy` row is the per-stratum copy-the-observed-value baseline (the floor; chance is 1/K). The `single shift` row (v9.2 rows only) is the accuracy of answering z_y + (v - z_x) for every descendant, which ignores path multiplicity: a model at that level has not shown path counting. The `oracle ceiling` row is the accuracy of an oracle that reads only the model-input tokens, on the same examples: 1.000 when the task is identifiable, lower when it is not (no model can beat it in expectation).
 

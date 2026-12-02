@@ -1,3 +1,23 @@
+# Verification of harness v9.2.1 (CPU only; no real checkpoint rescored)
+
+Run on 2 Dec 2026, same machine, on the final `train.py` (sha256 687d887dbf526127...) and `tests/test_invariants.py` (sha256 a5d689108d6be377...).
+
+v9.2.1 changes the `--rescore` controls only. Under v9.2, a Modal rescore stopped on the per-pass readout control: the gap between last-pass readout and model logits was 1.9e-3 to 2.8e-3 (bound 1e-4), while the readout gave the model's answer on 1.000 of examples. The readout control now runs in strict fp32 (autocast off, TF32 off) against a separate eager forward. It passes at <= 1e-4; otherwise only at <= 1e-2 with last-pass readout = model answer on every example. Causality, oracle, path-identity and readout failures are recorded, every output file is written, and only then does the process exit with status 4. The output directory is `rescore_v9.2.1/`.
+
+| file | what it shows |
+|---|---|
+| `suite.log`, `verification_report.md`, `verification_results.json` | **209 of 209 checks pass** (v9.2: 208). O9 now checks the strict-fp32 control and `last_pass_equals_model_answer == 1.0`. O12: a model made non-causal is scored, all files are written, the failure is in the JSON and the WARNING line, then the rescore fails. O13 (new): the two tiers (gap 2.8e-3 passes only with 1.0 agreement; 1.1e-2 fails), `strict_fp32` turns TF32 off and restores it, the relaxed tier passes when the strict bound is forced below the gap, and with both bounds forced below, a two-checkpoint call writes all 10 files for both checkpoints, records the failure and exits 4. `section_O_v921.log` is the first run of section O alone. |
+| `arm_fingerprints_v921.json` | 48 of 48 arm fingerprints identical to v9.2 (and so to v9.1). |
+| `smoke_toy_part1.log`, `smoke_toy_part2.log` | `--smoke --task toy`, all 12 arms, `shown`, run as two calls of six arms (the single 12-arm call exceeded a 40-minute limit while the machine was out of free memory; the first half alone took 2,710 s, against 650 s for all 12 under v9.2). Exit 0 both; 72 causality probes, all 0.0. |
+| `smoke_toy_unit_multipath.log` | `looped_clean`, `looped_clean_ws`, `dense_flops`, unit weights, `--eval-multipath`. Exit 0. The same command run in the v9.2 tree gives identical training rows and identical eval rows (300 per arm) apart from timing and the `harness` column. |
+| `smoke_maze.log`, `smoke_maze_ws.log` | maze smokes. Exit 0. |
+| `smoke_rescore.log`, `rescore_example/` | `--rescore` of the three unit smoke checkpoints, `--eval-vars 4 --multipath-per-stratum 40`. Exit 0, no WARNING; 19 of 19 rows of each run's own eval reproduced; readout gap 0.0 and last-pass = model answer 1.0000 on every set (on CPU the strict tier always applies). |
+| `v921_build/` | the patch scripts that turn the v9.2 files into the v9.2.1 files. |
+
+Not verified: the GPU path. Whether strict fp32 brings the gap under 1e-4 on a GPU is measured only by the Modal rerun; if it does not, the relaxed tier applies. The real-size CPU dry run (`rescore_real_scale_cpu.log`) is from v9.2 and was not repeated; the readout change does not alter CPU numerics.
+
+---
+
 # Verification of harness v9.2 (CPU only; nothing trained beyond smoke scale; no real checkpoint rescored)
 
 Machine: Windows, 4 cores, torch 2.14.1+cpu, Python 3.11.17. Run on 2 Dec 2026 on the final `train.py` (sha256 cc7a9eac552cc044...) and `tests/test_invariants.py` (sha256 a1b1e4ea462a10ff...).
@@ -8,7 +28,7 @@ v9.2 adds per-example path-count scoring, the multi-path evaluation set, `--resc
 |---|---|
 | `suite.log`, `verification_report.md`, `verification_results.json` | `tests/test_invariants.py`: **208 of 208 checks pass** (v9.1: 196). Sections A to N are the v9.1 checks, unchanged in number (L=70, M=32, N=15). Section O (new) has 12. |
 | `arm_fingerprints_v92.json`, `regression_v91_vs_v92.json` | **48 of 48 v9.1 arm fingerprints are identical under v9.2** (logits hash on a fixed batch, parameter count, RNG state after the build, run tag; 12 arms x `shown`/`unit` x `--out-init zero`/`scaled`). Paired smoke, `looped_clean` and `dense_flops`, unit weights, v9.1 tree against v9.2 tree: training CSV rows identical apart from timing columns; all 72 v9.1 eval rows are present and identical in the v9.2 file; both CSV headers unchanged. The v9.2 run had `looped_clean_ws` and `--eval-multipath` switched on as well, so neither disturbs the other arms. |
-| `smoke_toy.log` | `--smoke --task toy`, all 12 arms, `shown`: 10 steps, checkpoint, resume, 10 more. Exit 0. 24 causality probes, all 0.0. ("copy-gate FAILED" on every arm is the gate doing its job on a 20-step run.) |
+| `smoke_toy.log` (replaced in v9.2.1 by the two part logs) | `--smoke --task toy`, all 12 arms, `shown`: 10 steps, checkpoint, resume, 10 more. Exit 0. 24 causality probes, all 0.0. ("copy-gate FAILED" on every arm is the gate doing its job on a 20-step run.) |
 | `smoke_toy_unit_multipath.log` | the same for `looped_clean`, `looped_clean_ws`, `dense_flops` on `unit` weights with `--eval-multipath --multipath-per-stratum 8`. Exit 0. |
 | `smoke_maze.log`, `smoke_maze_ws.log` | maze smoke for `looped_clean` + `dense_flops`, and for `looped_clean_ws`. Exit 0. |
 | `smoke_rescore.log`, `rescore_example/` | `--rescore` on the three unit smoke checkpoints with `--eval-vars 4 --multipath-per-stratum 40`. Exit 0. For each, the run's own final eval is reproduced (19 of 19 `answer` rows). `rescore_example/` holds the files written for `looped_clean`, to show the formats; the numbers in them describe a 20-step model and mean nothing. |

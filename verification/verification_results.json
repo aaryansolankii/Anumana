@@ -4,9 +4,9 @@
     "python": "3.11.17",
     "platform": "Windows-10-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 208,
-    "n_total": 208,
-    "timestamp": "2026-12-02 14:50:27"
+    "n_pass": 209,
+    "n_total": 209,
+    "timestamp": "2026-12-02 16:46:32"
   },
   "results": [
     {
@@ -597,7 +597,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "69 ms -> 222 ms",
+      "measured": "54 ms -> 201 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -1445,7 +1445,7 @@
       "group": "M",
       "id": "M11_eval_csv_carries_oracle_ceiling",
       "pass": true,
-      "measured": "57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.csv",
+      "measured": "57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.1.csv",
       "expected": "columns present; older CSVs never appended to",
       "note": ""
     },
@@ -1645,7 +1645,7 @@
       "group": "O",
       "id": "O9_per_pass_readout_is_the_model_at_the_last_pass_and_causal",
       "pass": true,
-      "measured": "last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; bound 0.0001: the readout recomputes the head on (B, D), so kernel rounding is allowed, 6.6e-07 was seen at d_model 512); requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets",
+      "measured": "last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; strict bound 0.0001, strict fp32 against a separate eager forward); last-pass readout = model answer on 1.0000; requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets",
       "expected": "<= bound; 0.0; > 0; 0.0",
       "note": "coda + final norm + head on the state after each pass of the R-pass forward; untrained-model control rows present (its values are a measurement, not an invariant)"
     },
@@ -1669,9 +1669,17 @@
       "group": "O",
       "id": "O12_rescore_guards_and_report",
       "pass": true,
-      "measured": "non-causal model refused: True; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True",
-      "expected": "refused, refused, True, True, True",
-      "note": "the causality probe is a hard error in --rescore as in training"
+      "measured": "non-causal model failed: True after every file was written: True, failure in the JSON: '[causal]'; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True",
+      "expected": "written then failed, refused, True, True, True",
+      "note": "v9.2.1: the causality probe still fails the rescore, but only after the files are written; a pre-v8 checkpoint is refused before scoring"
+    },
+    {
+      "group": "O",
+      "id": "O13_readout_control_tiers_and_files_before_failure",
+      "pass": true,
+      "measured": "tiers (0,-) (1e-4,-) (2.8e-3,1.0) (2.8e-3,0.999) (1e-2,1.0) (1.1e-2,1.0): [True, True, True, False, True, False]; strict_fp32 sets TF32 (False, False) and restores (True, True); strict bound forced below the gap: exit 0, verdicts ['pass (relaxed)']; both bounds forced below: exit 4, 10 of 10 files written for both checkpoints, 2 failures in the looped JSON, dense JSON passed: True; WARNING after the files: True",
+      "expected": "T T T F T F; (False, False); restored; 0 relaxed; 4, all files, failures recorded",
+      "note": "strict <= 1e-4; relaxed <= 1e-2 only with last-pass = model answer on 1.0; controls never stop a rescore before its files exist"
     }
   ]
 }

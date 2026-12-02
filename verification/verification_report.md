@@ -1,8 +1,8 @@
 # CARMA structural verification
 
-`carma-tiny` | torch 2.14.1+cpu | 2026-12-02 14:50:27
+`carma-tiny` | torch 2.14.1+cpu | 2026-12-02 16:46:32
 
-**208 of 208 checks passed.**
+**209 of 209 checks passed.**
 
 Every check is weight-independent: it follows from the architecture, not from
 training. The model is untrained, so nothing here speaks to reasoning quality.
@@ -131,7 +131,7 @@ the tokens the model is given.
 |---|---|---|---|---|
 | J1_meta_count_matches_real | PASS | 1,880,990 vs 1,880,990 | equal |  |
 | J2_flops_grow_with_depth | PASS | 0.551 -> 1.449 GFLOP | increasing | R = 1 -> 4; parameter count unchanged at 1,880,990 |
-| J3_walltime_grows_with_depth | PASS | 69 ms -> 222 ms | increasing |  |
+| J3_walltime_grows_with_depth | PASS | 54 ms -> 201 ms | increasing |  |
 | J4_config_roundtrip | PASS | identical | identical |  |
 
 ## K. Depth extrapolation and initialisation
@@ -252,7 +252,7 @@ the tokens the model is given.
 | M9b_oracles_count_solutions_not_assume_one | PASS | maze with two shortest paths -> None; empty sudoku -> None | None, None | an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9 |
 | M10a_v8_checkpoint_audits_as_hidden | PASS | 12 audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling 0.42 | loads; ceiling reported | a checkpoint whose saved args predate --edge-weights |
 | M10b_v8_checkpoint_resumes_only_as_hidden | PASS | shown run refused: True; hidden run continued 4 -> 6 steps | refused under shown; continues under hidden --allow-unidentifiable |  |
-| M11_eval_csv_carries_oracle_ceiling | PASS | 57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.csv | columns present; older CSVs never appended to |  |
+| M11_eval_csv_carries_oracle_ceiling | PASS | 57 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.2.1.csv | columns present; older CSVs never appended to |  |
 | M12_gate_flag | PASS | 0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True | pass / FAILED | main() exits with status 3 when a gated run fails |
 
 ## N. looped_clean_ws = looped_clean + the causal slot workspace, one variable (v9.1)
@@ -275,7 +275,7 @@ the tokens the model is given.
 | N12_cpu_run_prints_budget_and_resumes | PASS | toy_looped_clean_ws_seed0_S8_w-unit: 4 -> 6 steps (resumed with --n-slots 8); causal probe 0.0e+00; oracle ceiling 1.000; copy gate FAILED (expected at 6 steps); params 261,888 vs looped_clean 216,000; MFLOP/ex 34.64 vs 17.42 (x1.99, tiny preset) | runs, resumes, twin budget = an independent looped_clean build | tiny preset on CPU; no accuracy is claimed |
 | N13_report_reads_v9_and_v9_1_rows_together | PASS | v9 run listed: True; v9.1 run listed: True; v8 run listed: False | True, True, False | phase W reads the existing v9 looped_clean seed 0 beside the new runs; v8 rows (another task) stay out |
 
-## O. Per-example path statistics, the multi-path set and --rescore (v9.2)
+## O. Per-example path statistics, the multi-path set and --rescore (v9.2; v9.2.1 controls)
 
 | check | result | measured | expected | note |
 |---|---|---|---|---|
@@ -287,7 +287,8 @@ the tokens the model is given.
 | O6_single_shift_baseline_on_the_standard_set | PASS | single shift nondesc 1.000 (n=398)  self 1.000 (n=231)  hop1 0.818 (n=214)  hop2 0.690 (n=210)  hop3plus 0.722 (n=205); P strata {'P=0': 398, 'P=1': 657, 'P=2': 113, 'P>=3': 90} | equal to an independent computation from the generator's arrays | N=12, unit, --eval-seed 12345: 'reachable, so shift once' already scores this without counting paths |
 | O7_multipath_set_400_per_hop_stratum_fixed_seed | PASS | 1215 examples, {'hop1': 406, 'hop2': 407, 'hop3plus': 402} (129,536 draws, seed 92000001); P min 2, max 17; oracle 1.000; single shift hop1 0.241  hop2 0.246  hop3plus 0.187; rebuilt identically: True; examples shared with the standard set: 0 | >= 400 each, P >= 2, oracle 1.0, deterministic, disjoint | N=12, unit weights |
 | O8_rescore_reproduces_the_final_eval_and_trains_nothing | PASS | looped_clean: 38 final-eval rows reproduced: True; run directory and checkpoint untouched: True; 1597 per-example rows = set sizes: True; per-example 'correct' matches the eval rows: True; --rescore's own check against the run log: 19 of 19 rows | dense_flops: 38 final-eval rows reproduced: True; run directory and checkpoint untouched: True; 1597 per-example rows = set sizes: True; per-example 'correct' matches the eval rows: True; --rescore's own check against the run log: 19 of 19 rows | reproduced; untouched; consistent | default output directory = beside checkpoints/; CPU, tiny preset |
-| O9_per_pass_readout_is_the_model_at_the_last_pass_and_causal | PASS | last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; bound 0.0001: the readout recomputes the head on (B, D), so kernel rounding is allowed, 6.6e-07 was seen at d_model 512); requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets | <= bound; 0.0; > 0; 0.0 | coda + final norm + head on the state after each pass of the R-pass forward; untrained-model control rows present (its values are a measurement, not an invariant) |
+| O9_per_pass_readout_is_the_model_at_the_last_pass_and_causal | PASS | last-pass readout logits - model logits 0.0e+00 on 4 sets (0.0e+00 on noise-perturbed weights; strict bound 0.0001, strict fp32 against a separate eager forward); last-pass readout = model answer on 1.0000; requesting the readout changes the logits by 0.0e+00; pass-1 readout vs a 1-pass run differ by 1.68e+00 (1/R against 1/1 branch scale); max |d pass-logit| at <= p after perturbing tokens > p: 0.0e+00; models ['checkpoint', 'untrained']; 10 targets | <= bound; 0.0; > 0; 0.0 | coda + final norm + head on the state after each pass of the R-pass forward; untrained-model control rows present (its values are a measurement, not an invariant) |
 | O10_smaller_world_rescored_larger_than_vocabulary_refused | PASS | N=4 world rescored with a model trained at N=6 (vocabulary for 8): 520 examples, largest variable index 3; N=10: [rescore] --eval-vars [10]: the checkpoint's vocabulary has ... | N=4 scored; N=10 SystemExit | --eval-vars 8 on a model trained at 12 is this case: no unseen token, every offset moved |
 | O11_rescore_takes_the_model_from_the_checkpoint | PASS | explicit options of an empty command line: {}; --toy-values 7 --preset small ignored: ['preset', 'toy_values']; params 216,000 = the run's; default sizes [6, 8] = the run's; exit 0 | ignored; identical model | main(['--rescore', ...]) path; --multipath-per-stratum 0 and --no-untrained-control honoured |
-| O12_rescore_guards_and_report | PASS | non-causal model refused: True; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True | refused, refused, True, True, True | the causality probe is a hard error in --rescore as in training |
+| O12_rescore_guards_and_report | PASS | non-causal model failed: True after every file was written: True, failure in the JSON: '[causal]'; pre-v8 checkpoint refused: True; report has single-shift row: True, multi-path table: True, no baseline-only table: True | written then failed, refused, True, True, True | v9.2.1: the causality probe still fails the rescore, but only after the files are written; a pre-v8 checkpoint is refused before scoring |
+| O13_readout_control_tiers_and_files_before_failure | PASS | tiers (0,-) (1e-4,-) (2.8e-3,1.0) (2.8e-3,0.999) (1e-2,1.0) (1.1e-2,1.0): [True, True, True, False, True, False]; strict_fp32 sets TF32 (False, False) and restores (True, True); strict bound forced below the gap: exit 0, verdicts ['pass (relaxed)']; both bounds forced below: exit 4, 10 of 10 files written for both checkpoints, 2 failures in the looped JSON, dense JSON passed: True; WARNING after the files: True | T T T F T F; (False, False); restored; 0 relaxed; 4, all files, failures recorded | strict <= 1e-4; relaxed <= 1e-2 only with last-pass = model answer on 1.0; controls never stop a rescore before its files exist |
