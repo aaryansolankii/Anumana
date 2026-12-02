@@ -4,9 +4,9 @@
     "python": "3.13.4",
     "platform": "Windows-11-10.0.26300-SP0",
     "config": "carma-tiny",
-    "n_pass": 173,
-    "n_total": 173,
-    "timestamp": "2026-12-01 20:13:04"
+    "n_pass": 196,
+    "n_total": 196,
+    "timestamp": "2026-12-02 12:42:51"
   },
   "results": [
     {
@@ -597,7 +597,7 @@
       "group": "J",
       "id": "J3_walltime_grows_with_depth",
       "pass": true,
-      "measured": "35 ms -> 140 ms",
+      "measured": "38 ms -> 126 ms",
       "expected": "increasing",
       "note": ""
     },
@@ -731,6 +731,14 @@
     },
     {
       "group": "L",
+      "id": "L1_toy_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
       "id": "L1_maze_grounded",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
@@ -816,6 +824,14 @@
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_maze_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
     },
     {
       "group": "L",
@@ -907,6 +923,14 @@
     },
     {
       "group": "L",
+      "id": "L1_sudoku_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
+    },
+    {
+      "group": "L",
       "id": "L1_arith_grounded",
       "pass": true,
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
@@ -992,6 +1016,14 @@
       "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
       "expected": "0.0 and 0.0",
       "note": "fp32, noise-perturbed weights, MoE exact path"
+    },
+    {
+      "group": "L",
+      "id": "L1_arith_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12",
+      "expected": "0.0 and 0.0",
+      "note": "fp32, noise-perturbed weights"
     },
     {
       "group": "L",
@@ -1083,6 +1115,30 @@
     },
     {
       "group": "L",
+      "id": "L7_toy_hidden_format_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "v8 edge format (hidden / unit)"
+    },
+    {
+      "group": "L",
+      "id": "L8_toy_unit_format_looped_clean",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "--edge-weights unit (phase W)"
+    },
+    {
+      "group": "L",
+      "id": "L8_toy_unit_format_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27",
+      "expected": "0.0 and 0.0",
+      "note": "--edge-weights unit (phase W)"
+    },
+    {
+      "group": "L",
       "id": "L6_sparse_moe_path_rounding_bounded",
       "pass": true,
       "measured": "max 0.0e+00; nonzero in 0 of 45 MoE arm-task pairs",
@@ -1112,6 +1168,14 @@
       "measured": "max|dlogit| 8.891e-01",
       "expected": "> 0 (leak detected)",
       "note": "pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy"
+    },
+    {
+      "group": "L",
+      "id": "L9_detects_noncausal_workspace_in_looped_clean_ws",
+      "pass": true,
+      "measured": "max|dlogit| 2.474e-01",
+      "expected": "> 0 (leak detected)",
+      "note": "the arm's workspace replaced by the pre-v8 global write"
     },
     {
       "group": "L",
@@ -1381,7 +1445,7 @@
       "group": "M",
       "id": "M11_eval_csv_carries_oracle_ceiling",
       "pass": true,
-      "measured": "36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.csv",
+      "measured": "36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.1.csv",
       "expected": "columns present; older CSVs never appended to",
       "note": ""
     },
@@ -1392,6 +1456,126 @@
       "measured": "0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True",
       "expected": "pass / FAILED",
       "note": "main() exits with status 3 when a gated run fails"
+    },
+    {
+      "group": "N",
+      "id": "N1_same_seed_shared_parameters_bit_identical",
+      "pass": true,
+      "measured": "max |d param| 0.0e+00 over 58 shared tensors; 15 extra tensors, all workspace.*",
+      "expected": "0.0; extra keys only under workspace.",
+      "note": "shown and unit, --out-init zero and scaled"
+    },
+    {
+      "group": "N",
+      "id": "N2_global_rng_state_after_build_identical",
+      "pass": true,
+      "measured": "torch global RNG state equal after build_model",
+      "expected": "equal",
+      "note": "the workspace is initialised from a private generator; later global draws coincide"
+    },
+    {
+      "group": "N",
+      "id": "N3_write_gate_zero_reproduces_looped_clean_logits",
+      "pass": true,
+      "measured": "max |d logit| 0.0e+00, max broadcast RMS 0.0e+00 over 8 cases",
+      "expected": "<= 1e-5 (and broadcast 0)",
+      "note": "shown and unit; init and noise-perturbed weights; 1 and R loops; gate = workspace.bcast_gate, the module's only path into the token stream"
+    },
+    {
+      "group": "N",
+      "id": "N4_gate_open_changes_the_logits",
+      "pass": true,
+      "measured": "min over the same 8 cases: |d logit| 0.248, broadcast RMS 0.0323",
+      "expected": "> 1e-3 and > 0",
+      "note": "positive control: the workspace is wired into the forward, so N3 is not vacuous"
+    },
+    {
+      "group": "N",
+      "id": "N5_workspace_is_dense_workspaces_module_default_8_slots",
+      "pass": true,
+      "measured": "GlobalWorkspace, causal True, write_mode competition, 8 slots with a preset default of 16 (4 with --n-slots 4); 15 tensors, shapes equal to dense_workspace's",
+      "expected": "same class, config and parameter shapes; 8 slots",
+      "note": "dense_workspace built with --n-slots 8"
+    },
+    {
+      "group": "N",
+      "id": "N6_one_visit_per_loop_pass_slots_carried_with_gradient",
+      "pass": true,
+      "measured": "visits {loops: (calls, diagnostics, executed)} = {1: (1, 1, 1), 2: (2, 2, 2)}; visit 2 input is visit 1 output: True; per-position slots (3, 29, 8, 64); max |d slots_2 / d slots_1| 2.70e+00",
+      "expected": "calls == loops; carried; gradient > 0",
+      "note": "full BPTT: the slot state is not detached between passes"
+    },
+    {
+      "group": "N",
+      "id": "N7_plain_ce_reaches_every_workspace_parameter",
+      "pass": true,
+      "measured": "loss terms ['lm', 'total']; total is lm: True; |lm - CE| 0.0e+00; workspace parameters without gradient: none",
+      "expected": "lm == total == CE; none",
+      "note": "--out-init scaled (under zero, out_proj starts at 0 and gates the rest at step 0)"
+    },
+    {
+      "group": "N",
+      "id": "N8_arm_definition_differs_only_in_the_workspace",
+      "pass": true,
+      "measured": "meta keys that differ: ['arm', 'params', 'trainable', 'workspace']; added: ['n_slots', 'workspace_causal', 'workspace_params', 'workspace_visits', 'write_mode', 'ws_mlp']; forward/loss/init are LoopedClean's own functions: True; MoE modules: False; params 261,888 = 216,000 + 45,888",
+      "expected": "arm, params, trainable, workspace",
+      "note": "not a CARMA arm: no auxiliary loss, PonderNet or halting path in run_one"
+    },
+    {
+      "group": "N",
+      "id": "N9_workspace_init_follows_the_dense_rule",
+      "pass": true,
+      "measured": "std / (fan-in rule, out_proj x res_scale): min 0.989 max 1.016 over 9 Linear layers; --out-init zero: out_proj max 0.0e+00, |d logit| vs looped_clean at init 0.0e+00, core wo/w2 non-zero: True",
+      "expected": "ratios in (0.9, 1.1); out_proj 0; 0.0",
+      "note": "under the default --out-init zero the arm starts as looped_clean's function"
+    },
+    {
+      "group": "N",
+      "id": "N10_tag_always_carries_the_slot_count",
+      "pass": true,
+      "measured": "toy_looped_clean_ws_seed0_S8_w-unit (default) = toy_looped_clean_ws_seed0_S8_w-unit (--n-slots 8); toy_looped_clean_seed0_w-unit",
+      "expected": "equal; looped_clean's v9 tag unchanged",
+      "note": "the default and an explicit --n-slots 8 are one run"
+    },
+    {
+      "group": "N",
+      "id": "N11a_copy_gate_applies",
+      "pass": true,
+      "measured": "copy strata 0.40 -> FAILED ('REPORT AS A FAILED RUN' printed: True); 0.95 -> pass",
+      "expected": "FAILED / pass",
+      "note": "a workspace run that cannot copy is a failed run, not evidence about the workspace"
+    },
+    {
+      "group": "N",
+      "id": "N11b_oracle_guard_applies",
+      "pass": true,
+      "measured": "[identifiability] looped_clean_ws on --task toy --edge-weights unit: a...",
+      "expected": "SystemExit before step 0",
+      "note": "a `unit` world that hides its weights is refused for this arm too"
+    },
+    {
+      "group": "N",
+      "id": "N11c_causality_guard_applies_no_legacy_form",
+      "pass": true,
+      "measured": "[causal] looped_clean_ws on --task toy is NOT causal (max |d... | legacy build: looped_clean_ws (v9.1) has no pre-v8 for...",
+      "expected": "SystemExit before step 0; legacy build refused",
+      "note": "non-causal workspace swapped in; the arm cannot be built non-causal"
+    },
+    {
+      "group": "N",
+      "id": "N12_cpu_run_prints_budget_and_resumes",
+      "pass": true,
+      "measured": "toy_looped_clean_ws_seed0_S8_w-unit: 4 -> 6 steps (resumed with --n-slots 8); causal probe 0.0e+00; oracle ceiling 1.000; copy gate FAILED (expected at 6 steps); params 261,888 vs looped_clean 216,000; MFLOP/ex 35.80 vs 18.58 (x1.93, tiny preset)",
+      "expected": "runs, resumes, twin budget = an independent looped_clean build",
+      "note": "tiny preset on CPU; no accuracy is claimed"
+    },
+    {
+      "group": "N",
+      "id": "N13_report_reads_v9_and_v9_1_rows_together",
+      "pass": true,
+      "measured": "v9 run listed: True; v9.1 run listed: True; v8 run listed: False",
+      "expected": "True, True, False",
+      "note": "phase W reads the existing v9 looped_clean seed 0 beside the new runs; v8 rows (another task) stay out"
     }
   ]
 }

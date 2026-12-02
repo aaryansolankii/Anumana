@@ -1,3 +1,27 @@
+# Verification of harness v9.1 (CPU only; nothing trained beyond smoke scale)
+
+Machine: Windows, 4 cores, torch 2.14.1+cpu, Python 3.11.17. Run on 2 Dec 2026.
+
+v9.1 adds the arm `looped_clean_ws` and changes nothing else. Files re-run under v9.1:
+
+| file | what it shows |
+|---|---|
+| `suite.log`, `verification_report.md`, `verification_results.json` | `tests/test_invariants.py`: **196 of 196 checks pass** (v9: 173). Section L has 70 checks (v9: 62): the new arm on toy `shown`, the `hidden` edge format, `unit`, maze, sudoku and arith, all exactly 0.0, plus a negative control (a non-causal workspace swapped into the arm is detected). Section N (new) has 15. |
+| `arm_fingerprints_v9.json`, `arm_fingerprints_v91.json` | for every arm, on `shown` and `unit`, under `--out-init zero` and `scaled`: sha256 of the logits on a fixed batch, parameter count, torch RNG state after the build, run tag. **44 of 44 v9 fingerprints are identical under v9.1**: no existing arm changed. Under `--out-init zero` the new arm's logits hash equals `looped_clean`'s. |
+| `flops_v91.json` | parameters and measured forward FLOPs on the real `small` preset. `unit`, T=69, R=4: looped_clean 22,576,640 parameters, 7.785 GFLOP/example; looped_clean_ws 25,466,880, 13.321 (x1.128 parameters, x1.711 FLOPs). The looped_clean figures equal those recorded for v9 in `flops_measured.json`. |
+| `smoke_toy.log` | `--smoke --task toy`, all 12 arms, seed 0, `--edge-weights shown`: 10 steps, checkpoint, resume, 10 more. Exit 0. 24 causality-guard lines, all OK. |
+| `smoke_toy_unit_ws.log` | the same for `looped_clean` and `looped_clean_ws` on `--edge-weights unit`. Exit 0. Both arms print the same step-0 loss (3.4836): same initial function, same first batch. |
+| `smoke_maze_ws.log` | the same pair on `--task maze`. Exit 0. |
+| `v91_build/` | the three patch scripts that turn the v9 `train.py`, `tests/test_invariants.py` and `run_plan_v9.md` into v9.1 (exact-string substitutions with count asserts), and the two measurement scripts. |
+
+The copy gate reads FAILED in every smoke run of both loop arms. That is expected after 20 steps at batch 2 and says nothing about either arm.
+
+Not verified here (no GPU): bf16 autocast, `torch.compile`, memory at batch 512, and every step time in `run_plan_v9.md`, phase W included. No accuracy of `looped_clean_ws` has been measured.
+
+Everything below is the v9 verification record, unchanged. Its files were not re-run; the code paths they cover are untouched by v9.1.
+
+---
+
 # Verification of harness v9 (CPU only; nothing trained beyond smoke scale)
 
 Machine: Windows, 4 cores, torch 2.14.1+cpu, Python 3.11.17. Run on 1 Dec 2026.

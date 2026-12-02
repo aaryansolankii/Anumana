@@ -5,6 +5,18 @@ THIS SCRIPT LAUNCHES NOTHING BY ITSELF. It is the runnable artifact; starting a
 run is a deliberate act (`python train.py --task text ...`).
 
 =============================================================================
+v9.1 -- ONE NEW ARM, NOTHING ELSE CHANGES. looped_clean_ws is looped_clean
+plus the v8 causal prefix-cumulative slot workspace (the module dense_workspace
+uses; --n-slots defaults to 8 for this arm), visited once per loop pass on the
+shared core's output, inside the sandwich-normed 1/R branch. The loop is ONE
+forward shared by both arms (LoopedClean.forward; LoopedCleanWS only fills two
+hooks), the shared parameters are bit-identical under the same seed, and with
+the workspace's broadcast gate forced to zero the logits are looped_clean's.
+The task, the eval sets, the CSV columns and every v9 arm are untouched, so v9
+and v9.1 rows are comparable and --report reads both (REPORT_HARNESS_VERSIONS).
+run_plan_v9.md, "Phase W".
+
+=============================================================================
 v9 -- IDENTIFIABLE TOY TASK (supersedes every v8 and earlier toy number; see
 methods_leak_note.md, "Second artefact"). The models are those of v8; the
 TASK changed:
@@ -170,6 +182,11 @@ attribution controls a reviewer demands before "dense cannot, looped can".
                    scaled by 1/R, sandwich norm; logs token-wise cosine of the
                    final loop state and per-pass residual RMS; must pass the
                    copy-strata gate or it is reported as a failed run.
+  looped_clean_ws  (v9.1) looped_clean + the causal slot-competition workspace
+                   (dense_workspace's module, 8 slots unless --n-slots), visited
+                   once per loop pass. The ONLY difference from looped_clean is
+                   the workspace; same copy-strata gate. It costs parameters and
+                   FLOPs, printed against looped_clean at start-up.
   dense_perceiver  (v8) dense_flops + a causal Perceiver/ISAB bottleneck at the
                    same slot count: softmax over tokens <= t, no competition.
   dense_registers  (v8) dense trunk + causal register tokens (count = slots).
@@ -437,17 +454,23 @@ except ImportError as exc:  # pragma: no cover
     sys.exit(f"cannot import the `carma` package ({exc}).\n"
              "Put train.py next to the carma/ directory, or set PYTHONPATH to it.")
 
-HARNESS_VERSION = "v9"
+HARNESS_VERSION = "v9.1"
 # harness versions built with the causal workspace and per-position halting:
 # their checkpoints are not "legacy" (v8 ones load under --edge-weights hidden)
-CAUSAL_HARNESS_VERSIONS = ("v8", "v9")
+CAUSAL_HARNESS_VERSIONS = ("v8", "v9", "v9.1")
+# harness versions whose toy rows are comparable with this one's and are read
+# together by --report: v9.1 adds an arm and changes no task, eval set, CSV
+# column or existing arm
+REPORT_HARNESS_VERSIONS = ("v9", "v9.1")
 # how the toy SCM's edge weights reach the tokens (see SCMWorld)
 EDGE_WEIGHT_MODES = ("shown", "unit", "hidden")
 PROCEDURAL = ("sudoku", "maze", "arith")      # fresh-generated, no corpus
 ARMS = ("grounded", "ablated", "dense_params", "dense_flops",
         "dense_cot", "dense_workspace", "looped_stripped", "looped_untied",
         # v8
-        "looped_clean", "dense_perceiver", "dense_registers")
+        "looped_clean", "dense_perceiver", "dense_registers",
+        # v9.1
+        "looped_clean_ws")
 # every dense-architecture arm and the budget it is sized against
 DENSE_MATCH = {"dense_params": "params", "dense_flops": "flops",
                "dense_cot": "flops", "dense_workspace": "flops",
@@ -455,9 +478,23 @@ DENSE_MATCH = {"dense_params": "params", "dense_flops": "flops",
 # arms built on CarmaModel (take a_given / do(), CARMA's auxiliary objective)
 CARMA_ARMS = ("grounded", "ablated", "looped_stripped", "looped_untied")
 # arms with a loop-count knob (n_steps; scored at every --eval-loops depth)
-LOOPED_ARMS = CARMA_ARMS + ("looped_clean",)
+# the plain-CE, full-BPTT, sandwich-normed 1/R loop, without and with the workspace
+CLEAN_LOOP_ARMS = ("looped_clean", "looped_clean_ws")
+LOOPED_ARMS = CARMA_ARMS + CLEAN_LOOP_ARMS
+# looped_clean_ws: slot count when --n-slots is not given (the preset default is 16)
+LOOPED_WS_DEFAULT_SLOTS = 8
 # arms whose dense trunk carries a slot bottleneck, and its write rule
 BOTTLENECK_ARMS = {"dense_workspace": "competition", "dense_perceiver": "perceiver"}
+
+
+def arm_n_slots(arm: str, args) -> Optional[int]:
+    """Slot count an arm is BUILT and TAGGED with. --n-slots when given; for
+    looped_clean_ws otherwise LOOPED_WS_DEFAULT_SLOTS, so its tag always
+    carries _S<n>; None = the preset's count, untagged (every v9 arm)."""
+    n = getattr(args, "n_slots", None)
+    if arm == "looped_clean_ws":
+        return int(n or LOOPED_WS_DEFAULT_SLOTS)
+    return int(n) if n else None
 
 
 # ===========================================================================
@@ -1927,6 +1964,17 @@ class LoopedClean(nn.Module):
             x, _, _ = blk(x, cos, sin, mask)
         return x
 
+    # v9.1 hooks. No-ops here; LoopedCleanWS fills them. Both arms run the ONE
+    # forward below, so the workspace is the only thing that can differ.
+    def _loop_begin(self, batch: int, x: torch.Tensor):
+        return None
+
+    def _loop_visit(self, c: torch.Tensor, ws):
+        return c, ws
+
+    def _loop_report(self, ws) -> dict:
+        return {}
+
     def forward(self, input_ids: torch.Tensor, n_steps: Optional[int] = None, **_) -> dict:
         B, T = input_ids.shape
         R = int(n_steps or self.r_max)
@@ -1938,9 +1986,11 @@ class LoopedClean(nn.Module):
         s = self._stack(self.prelude, x, cos, sin, mask)
         state_rms = [float(s.detach().float().pow(2).mean().sqrt())]
         upd_rms = []
+        ws = self._loop_begin(B, x)
         for r in range(R):
             u = self.norm_pre(s) + self.loop_embed(torch.full((1,), r, device=s.device, dtype=torch.long))
             c = self._stack(self.core, u, cos, sin, mask)
+            c, ws = self._loop_visit(c, ws)
             upd = self.norm_post(c - u) / R
             s = s + upd
             upd_rms.append(float(upd.detach().float().pow(2).mean().sqrt()))
@@ -1951,9 +2001,11 @@ class LoopedClean(nn.Module):
             off = (G.sum((1, 2)) - G.diagonal(dim1=1, dim2=2).sum(-1)) / max(1, T * (T - 1))
             cos_final = float(off.mean())
         h = self.final_norm(self._stack(self.coda, s, cos, sin, mask))
-        return {"logits": self.lm_head(h), "hidden": h, "moe_stats": [], "causal": None,
-                "p_halt": None, "n_steps_executed": R, "loop_state_rms": state_rms,
-                "loop_update_rms": upd_rms, "loop_cos_final": cos_final}
+        out = {"logits": self.lm_head(h), "hidden": h, "moe_stats": [], "causal": None,
+               "p_halt": None, "n_steps_executed": R, "loop_state_rms": state_rms,
+               "loop_update_rms": upd_rms, "loop_cos_final": cos_final}
+        out.update(self._loop_report(ws))
+        return out
 
     def loss(self, out: dict, targets: torch.Tensor, lm_override=None, **_) -> dict:
         if lm_override is not None:
@@ -1962,6 +2014,117 @@ class LoopedClean(nn.Module):
             lg = out["logits"]
             lm = F.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), targets[:, 1:].reshape(-1))
         return {"lm": lm, "total": lm}
+
+
+class LoopedCleanWS(LoopedClean):
+    """looped_clean_ws arm (v9.1): looped_clean plus the causal slot workspace.
+
+        embed -> prelude -> R x [ u = N_pre(s) + loop_embed(r)
+                                  c = Core(u)
+                                  c, slots = Workspace(c, slots)        <- the one addition
+                                  s <- s + (1/R) * N_post(c - u) ] -> coda -> lm_head
+
+    Exactly one variable differs from looped_clean: the workspace.
+
+    * The loop is LoopedClean.forward itself (this class only fills its two
+      hooks): same prelude / shared core / coda, same loop count, same
+      sandwich norm, same 1/R branch scale, same loop-index embedding, plain
+      cross-entropy (the inherited `loss`), full backprop through all R passes
+      -- including through the slot state, which is carried from pass to pass
+      and never detached. No MoE, no PonderNet, no halting, no auxiliary loss.
+    * The workspace is dense_workspace's module, called the way DenseBaseline
+      calls it: GlobalWorkspace(decoder=True) in causal mode, write_mode
+      "competition" (softmax over slots per token, prefix-cumulative write so
+      the slots read at position t are a function of tokens <= t), queries
+      from the position-independent initial slots on every visit, --ws-mlp
+      honoured. It is visited once per loop pass, where dense_workspace visits
+      it once per n_core_layers blocks: on the output of the core stack.
+    * Placement. The visit sits INSIDE the loop branch, before N_post. The
+      broadcast therefore reaches the state only through the same N_post and
+      1/R that bound the core's own update, and the two properties that define
+      looped_clean (R passes add O(1) to the stream; every per-pass update is
+      RMS-normalised) still hold. Applying the workspace to the state after
+      the update (CarmaModel's placement) would add a second, un-normalised,
+      un-scaled residual path R times -- a second variable.
+    * Init. LoopedClean.__init__ runs first and consumes the global RNG
+      exactly as in looped_clean; the workspace is then built and initialised
+      from a PRIVATE generator and the global RNG state is restored. Under the
+      same seed every parameter the two arms share is bit-identical and so is
+      everything drawn from the global RNG afterwards. The workspace follows
+      DenseBaseline's rule: fan-in std, out_proj x 1/sqrt(2 n_res) and zero
+      under --out-init zero (so at init, under the default, this arm computes
+      looped_clean's function exactly; the core is still exempt from zero
+      init, and the branch c - u is never zero).
+    * `close_workspace_gate_()` forces the broadcast gate to exactly 0. The
+      gate is the workspace's only path into the token stream, so the logits
+      are then looped_clean's (tests N3/N4).
+
+    COST. The workspace adds parameters and, with the default per-(position,
+    slot) write MLP, 8*T*S*D^2 FLOPs per visit: this arm is not budget-matched
+    to looped_clean. run_one prints both arms' parameters and measured FLOPs.
+
+    Extra diagnostics (no grad): `ws_bcast_rms` (RMS of the broadcast added to
+    the core output at each visit; 0 = the workspace is not being used),
+    `ws_gate_mean` (mean sigmoid of the broadcast gate) and `workspace` (slot
+    competition statistics of the last visit).
+    """
+
+    def __init__(self, bb: BackboneConfig, r_max: int, loop_embed_kind: str = "learned",
+                 workspace_cfg=None):
+        if workspace_cfg is None:
+            raise ValueError("LoopedCleanWS needs a WorkspaceConfig")
+        if not getattr(workspace_cfg, "causal", False):
+            raise ValueError("looped_clean_ws exists only with the causal workspace (workspace.causal=True); "
+                             "it has no pre-v8 form")
+        super().__init__(bb, r_max, loop_embed_kind)          # RNG use identical to looped_clean
+        st = torch.get_rng_state()
+        self.workspace = GlobalWorkspace(bb.d_model, workspace_cfg, bb.norm_eps, decoder=True)
+        self._init_workspace(st)
+        torch.set_rng_state(st)                               # the global stream never saw the workspace
+
+    def _init_workspace(self, rng_state_before: torch.Tensor) -> None:
+        bb, ws = self.cfg, self.workspace
+        fork = torch.Generator(device="cpu")
+        fork.set_state(rng_state_before)
+        g = torch.Generator(device="cpu").manual_seed(int(torch.randint(0, 2 ** 62, (1,), generator=fork)))
+        zero_out = getattr(bb, "init_out", "scaled") == "zero"
+        with torch.no_grad():
+            ws.slot_init_mu.copy_(torch.randn(ws.slot_init_mu.shape, generator=g) * 0.02)
+            for m in ws.modules():
+                if not isinstance(m, nn.Linear):
+                    continue
+                std = 0.02 if bb.init_scheme == "flat_0.02" else m.in_features ** -0.5
+                if m is ws.out_proj:                          # the residual output projection
+                    std *= self.res_scale
+                m.weight.copy_(torch.randn(m.weight.shape, generator=g) * std)
+                if zero_out and m is ws.out_proj:
+                    m.weight.zero_()
+                if m.bias is not None:
+                    m.bias.zero_()
+
+    def close_workspace_gate_(self) -> "LoopedCleanWS":
+        """Force the workspace's write into the token stream to exactly zero:
+        sigmoid(-inf) == 0.0, and the gate multiplies the whole broadcast."""
+        with torch.no_grad():
+            self.workspace.bcast_gate.fill_(float("-inf"))
+        self.workspace.bcast_gate.requires_grad_(False)
+        return self
+
+    def _loop_begin(self, batch: int, x: torch.Tensor):
+        slots0 = self.workspace.init_slots(batch, x.device, x.dtype)
+        return {"slots0": slots0, "slots": slots0, "attn": None, "bcast_rms": []}
+
+    def _loop_visit(self, c: torch.Tensor, ws):
+        # the call DenseBaseline makes; per-position slot state (B, T, S, D)
+        # carried across passes, NOT detached (full BPTT)
+        c2, ws["slots"], ws["attn"] = self.workspace(c, ws["slots"], query_slots=ws["slots0"])
+        ws["bcast_rms"].append(float((c2 - c).detach().float().pow(2).mean().sqrt()))
+        return c2, ws
+
+    def _loop_report(self, ws) -> dict:
+        return {"ws_bcast_rms": ws["bcast_rms"],
+                "ws_gate_mean": float(torch.sigmoid(self.workspace.bcast_gate.detach().float()).mean()),
+                "workspace": GlobalWorkspace.competition_stats(ws["attn"])}
 
 
 def fwd_kwargs(arm: str, world, ids: torch.Tensor, cfg, args, interv=None,
@@ -2170,7 +2333,7 @@ def residual_n_res(arm: str, cfg: CarmaConfig, args, dense_layers: Optional[int]
     """
     mode = args.residual_init
     if mode == "param_depth":
-        if arm == "looped_clean":                 # LoopedClean has no built-in default
+        if arm in CLEAN_LOOP_ARMS:                # LoopedClean has no built-in default
             bb = cfg.backbone
             return bb.n_prelude_layers + bb.n_core_layers + bb.n_coda_layers
         return None
@@ -2224,13 +2387,30 @@ def build_model(arm: str, cfg: CarmaConfig, args, device,
             meta["workspace_causal"] = bool(ws_cfg.causal)
         if n_reg:
             meta["n_registers"] = n_reg
-    elif arm == "looped_clean":
+    elif arm in CLEAN_LOOP_ARMS:
         bb_c = BackboneConfig(**{**asdict(cfg.backbone), "d_head": None, "use_moe": False,
                                  "init_n_res": residual_n_res(arm, cfg, args)})
-        model = LoopedClean(bb_c, args.r, args.loop_embed)
-        meta.update({"weight_tied": True, "workspace": False, "moe": False, "pondernet": False,
+        with_ws = arm == "looped_clean_ws"
+        if with_ws:
+            if legacy:
+                raise ValueError("looped_clean_ws (v9.1) has no pre-v8 form: it is only built with the "
+                                 "causal workspace")
+            ws_cfg = copy.deepcopy(cfg.workspace)             # dense_workspace's module and settings
+            ws_cfg.n_slots = arm_n_slots(arm, args)
+            ws_cfg.write_mode = "competition"
+            model = LoopedCleanWS(bb_c, args.r, args.loop_embed, ws_cfg)
+        else:
+            model = LoopedClean(bb_c, args.r, args.loop_embed)
+        meta.update({"weight_tied": True, "workspace": with_ws, "moe": False, "pondernet": False,
                      "aux_losses": False, "bptt": "full", "loop_branch_scale": "1/R",
                      "sandwich_norm": True})
+        if with_ws:
+            meta["n_slots"] = ws_cfg.n_slots
+            meta["write_mode"] = ws_cfg.write_mode
+            meta["workspace_causal"] = bool(ws_cfg.causal)
+            meta["ws_mlp"] = ws_cfg.causal_mlp
+            meta["workspace_visits"] = "once per loop pass, on the core output, inside the 1/R sandwich-normed branch"
+            meta["workspace_params"] = sum(p.numel() for p in model.workspace.parameters())
     else:
         c = copy.deepcopy(cfg)
         c.causal.enabled = (arm == "grounded")
@@ -2611,8 +2791,8 @@ def run_tag(task: str, arm: str, seed: int, args) -> str:
     tag = f"{task}_{arm}_seed{seed}"
     if getattr(args, "_lr_in_tag", False):
         tag += f"_lr{args.lr:g}"
-    if getattr(args, "n_slots", None):
-        tag += f"_S{args.n_slots}"
+    if arm_n_slots(arm, args):                    # v9.1: looped_clean_ws always carries its slot count
+        tag += f"_S{arm_n_slots(arm, args)}"
     if getattr(args, "n_registers", None) and arm == "dense_registers":
         tag += f"_reg{args.n_registers}"
     if getattr(args, "pos_enc", "rope") != "rope":
@@ -2832,6 +3012,9 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
                       "edge_order", "hide_order", "toy_vars", "train_rebalance", "out_init", "pos_enc",
                       "toy_supervision", "n_slots", "n_registers", "dense_layers", "train_strata",
                       "lr", "cot_layout", "ws_mlp", "moe_compute"):
+                if k == "n_slots" and arm == "looped_clean_ws" and \
+                        (saved.get(k) or LOOPED_WS_DEFAULT_SLOTS) == arm_n_slots(arm, args):
+                    continue                      # default 8 and an explicit --n-slots 8 are one run
                 if k in saved and saved[k] != getattr(args, k, saved[k]):
                     raise SystemExit(f"[resume] {tag}: checkpoint {ckpt.path()} was written with "
                                      f"--{k.replace('_', '-')}={saved[k]!r}, this run has {getattr(args, k)!r}. "
@@ -2873,6 +3056,17 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
         meta["tokens_per_example"] = round(float((pb["ans_cue"] + 1).float().mean()), 2)
         meta["chain_tokens_per_example"] = (round(float((2 * pb["chain_len"] + 1).float().mean()), 2)
                                             if world.cot else 0)
+        if arm == "looped_clean_ws":
+            # v9.1: this arm is read against looped_clean, so that arm's budget
+            # is measured here too (CPU twin, RNG state restored afterwards)
+            st_rng = rng_state()
+            twin, twin_meta = build_model("looped_clean", cfg, args, torch.device("cpu"))
+            px = probe_x.cpu()
+            meta["looped_clean_params"] = twin_meta["params"]
+            meta["looped_clean_flops_per_example"] = measure_flops_per_example(
+                twin, px, **fwd_kwargs("looped_clean", world, px, cfg, args))
+            del twin
+            load_rng_state(st_rng)
     print(f"[run] {tag} | params {meta['params']:,}"
           + f" | residual init {args.residual_init}: n_res {meta['init_n_res']} scale {meta['res_scale']:.3f}"
           + f" | out-init {args.out_init} | pos-enc {args.pos_enc} | lr {args.lr:g}"
@@ -2883,6 +3077,13 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
              + (f" (chain {meta['chain_tokens_per_example']})" if meta.get("chain_tokens_per_example") else "")
              if "flops_per_example" in meta else "")
           + f" | steps {start_step}->{total_steps} | batch {args.batch}", flush=True)
+    if "looped_clean_flops_per_example" in meta:
+        p1, p0 = meta["params"], meta["looped_clean_params"]
+        f1, f0 = meta["flops_per_example"] / 1e9, meta["looped_clean_flops_per_example"] / 1e9
+        print(f"       vs looped_clean: params {p1:,} vs {p0:,} (+{p1 - p0:,}, x{p1 / p0:.3f}) | "
+              f"GFLOP/ex {f1:.3f} vs {f0:.3f} (+{f1 - f0:.3f}, x{f1 / f0:.3f}) | "
+              f"{meta['n_slots']} slots, {args.r} visits. The workspace is not budget-free: read any "
+              f"gain over looped_clean against this extra cost.", flush=True)
     arm_def = {k: v for k, v in meta.items() if k not in ("params", "trainable", "flops_per_example")}
     print(f"       arm definition: {arm_def}", flush=True)
 
@@ -3128,6 +3329,8 @@ def run_one(args, arm: str, seed: int, device: torch.device) -> dict:
                   + (f"  tok {row.get('task_token_acc','-')}"
                      f" exact {row.get('task_exact_acc','-')}" if task in PROCEDURAL else "")
                   + (f"  cos {row['loop_cos_final']}" if "loop_cos_final" in row else "")
+                  + (f"  ws-bcast {max(out['ws_bcast_rms']):.4f} gate {out['ws_gate_mean']:.3f}"
+                     if out.get("ws_bcast_rms") else "")
                   + f"  {row['tokens_per_s']:.0f} tok/s", flush=True)
             last_t, last_tok = now, tokens_seen
 
@@ -3175,8 +3378,9 @@ def run_gates(arm: str, rows: List[dict], args) -> dict:
 
     copy gate   both copy strata (nondesc: answer = observed value; self:
                 answer = the do() value) at >= --copy-gate. Required of the
-                looped_clean arm: a loop that cannot learn to copy is a FAILED
-                RUN, reported as such, never as 'recurrence is not sufficient'.
+                looped_clean and looped_clean_ws arms: a loop that cannot learn
+                to copy is a FAILED RUN, reported as such, never as 'recurrence
+                is not sufficient' (or 'the workspace hurts').
     cot gate    dense_cot only: answer accuracy given the GOLD chain >= 0.95 on
                 every stratum, else the arm is not a valid CoT baseline."""
     ind = [r for r in rows if r["eval_vars"] == args.toy_vars and r["n_loops"] in ("", args.r)]
@@ -3189,7 +3393,7 @@ def run_gates(arm: str, rows: List[dict], args) -> dict:
         out["gate_copy_detail"] = f"nondesc {c[0]:.3f} self {c[1]:.3f} (>= {args.copy_gate})"
         if not ok:
             print(f"  [gate] {arm}: copy strata not learned ({out['gate_copy_detail']}) -- "
-                  + ("REPORT AS A FAILED RUN" if arm == "looped_clean" else "flagged"), flush=True)
+                  + ("REPORT AS A FAILED RUN" if arm in CLEAN_LOOP_ARMS else "flagged"), flush=True)
     if getattr(args, "gate", ""):
         # --gate stratum:acc[,stratum:acc]: the sanity gate of run_plan_v9.md
         # phase 0. main() exits non-zero when it fails, so a launch script
@@ -3591,9 +3795,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also stop once the monitor reaches this accuracy")
     g.add_argument("--copy-gate", type=float, default=0.9,
                    help="final nondesc AND self accuracy must reach this or the run is flagged; "
-                        "looped_clean runs that fail it are reported as FAILED runs")
+                        "looped_clean / looped_clean_ws runs that fail it are reported as FAILED runs")
     g.add_argument("--n-slots", type=int, default=None,
-                   help="workspace slot count override (slot-count sweep {1,2,4,8,16}); tagged _S<n>")
+                   help="workspace slot count override (slot-count sweep {1,2,4,8,16}); tagged _S<n>. "
+                        "looped_clean_ws uses 8 when this is not given (and is always tagged _S<n>)")
     g.add_argument("--ws-mlp", choices=["slot", "token"], default="slot",
                    help="causal workspace write-MLP placement: 'slot' (default, the <= v7 placement, on every "
                         "(position, slot) state: 8 T S D^2 per visit) or 'token' (on each written value, 8 T D^2)")
@@ -3999,7 +4204,7 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
     for f in files:
         with open(f, newline="", encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
-                if r.get("harness") != HARNESS_VERSION:
+                if r.get("harness") not in REPORT_HARNESS_VERSIONS:
                     continue
                 run = (f.stem[len("eval_"):],)
                 key = run + (r["eval_vars"], r["n_loops"], r["metric"], r["stratum"])
@@ -4008,7 +4213,7 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
     by_arm: Dict[str, list] = {}
     for key, r in final.items():
         by_arm.setdefault(r["arm"], []).append((key, r))
-    lines = [f"# Results ({task}, harness {HARNESS_VERSION})", "",
+    lines = [f"# Results ({task}, harness {HARNESS_VERSION}; rows written by {' / '.join(REPORT_HARNESS_VERSIONS)})", "",
              "Final evaluation of every run. One row per run (variant x lr x seed); seeds are never "
              "pooled. Cells: accuracy [Wilson 95%]. The `copy` row is the per-stratum copy-the-"
              "observed-value baseline (the floor; chance is 1/K). The `oracle ceiling` row is the accuracy "
@@ -4047,7 +4252,7 @@ def write_report(log_dir, task: str = "toy") -> Optional[pathlib.Path]:
                       "| run | exit | steps | examples | copy gate | CoT valid | steps to target | --gate |",
                       "|---|---|---|---|---|---|---|---|"]
             for r in res:
-                if r.get("harness") not in (HARNESS_VERSION, None):
+                if r.get("harness") not in (*REPORT_HARNESS_VERSIONS, None):
                     continue
                 lines.append(f"| {r.get('tag', r['arm'])} | {r.get('exit')} | {r.get('steps_done')} | "
                              f"{r.get('examples_seen')} | {r.get('gate_copy', '')} {r.get('gate_copy_detail', '')} | "

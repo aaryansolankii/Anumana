@@ -1,8 +1,8 @@
 # CARMA structural verification
 
-`carma-tiny` | torch 2.14.1+cpu | 2026-12-01 19:34:00
+`carma-tiny` | torch 2.14.1+cpu | 2026-12-02 11:01:24
 
-**173 of 173 checks passed.**
+**196 of 196 checks passed.**
 
 Every check is weight-independent: it follows from the architecture, not from
 training. The model is untrained, so nothing here speaks to reasoning quality.
@@ -131,7 +131,7 @@ the tokens the model is given.
 |---|---|---|---|---|
 | J1_meta_count_matches_real | PASS | 1,880,990 vs 1,880,990 | equal |  |
 | J2_flops_grow_with_depth | PASS | 0.551 -> 1.449 GFLOP | increasing | R = 1 -> 4; parameter count unchanged at 1,880,990 |
-| J3_walltime_grows_with_depth | PASS | 54 ms -> 181 ms | increasing |  |
+| J3_walltime_grows_with_depth | PASS | 69 ms -> 185 ms | increasing |  |
 | J4_config_roundtrip | PASS | identical | identical |  |
 
 ## K. Depth extrapolation and initialisation
@@ -143,7 +143,7 @@ the tokens the model is given.
 | K3_init_n_res_override_sets_residual_scale | PASS | res_scale 0.1581, measured 0.1587, params 1,880,990 | 0.1581, params 1,880,990 | the override changes the init scale and nothing else |
 | K4_zero_init_out_projections | PASS | 0 of 17 non-zero at init; 17 receive gradient | 0 of 17; > 0 | --out-init zero: every residual branch starts at exactly 0 and is still trainable |
 
-## L. Causality of every arm on every task (v8; v9 adds sudoku, arith and both edge formats)
+## L. Causality of every arm on every task (v8; v9 adds sudoku, arith and both edge formats; v9.1 adds looped_clean_ws)
 
 | check | result | measured | expected | note |
 |---|---|---|---|---|
@@ -158,6 +158,7 @@ the tokens the model is given.
 | L1_toy_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_toy_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_toy_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_toy_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_maze_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -169,6 +170,7 @@ the tokens the model is given.
 | L1_maze_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_maze_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_maze_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_maze_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..34 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_sudoku_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -180,6 +182,7 @@ the tokens the model is given.
 | L1_sudoku_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_sudoku_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_sudoku_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_sudoku_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..33 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_arith_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
@@ -191,6 +194,7 @@ the tokens the model is given.
 | L1_arith_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L1_arith_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
 | L1_arith_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights, MoE exact path |
+| L1_arith_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..12 | 0.0 and 0.0 | fp32, noise-perturbed weights |
 | L7_toy_hidden_format_grounded | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_ablated | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_dense_params | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
@@ -202,10 +206,14 @@ the tokens the model is given.
 | L7_toy_hidden_format_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_dense_perceiver | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
 | L7_toy_hidden_format_dense_registers | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L7_toy_hidden_format_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | v8 edge format (hidden / unit) |
+| L8_toy_unit_format_looped_clean | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
+| L8_toy_unit_format_looped_clean_ws | PASS | max|dlogit| 0.0e+00, max|dp_halt| 0.0e+00 over p=0..27 | 0.0 and 0.0 | --edge-weights unit (phase W) |
 | L6_sparse_moe_path_rounding_bounded | PASS | max 0.0e+00; nonzero in 0 of 45 MoE arm-task pairs | < 1e-4 | NOT exact: routed-token GEMM row sets depend on other tokens; --moe-compute exact is bitwise |
 | L2_detects_legacy_leak_dense_workspace | PASS | max|dlogit| 1.599e+00 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
 | L2_detects_legacy_leak_grounded | PASS | max|dlogit| 9.627e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
 | L2_detects_legacy_leak_looped_untied | PASS | max|dlogit| 8.891e-01 | > 0 (leak detected) | pre-v8 non-causal workspace rebuilt via allow_noncausal_legacy |
+| L9_detects_noncausal_workspace_in_looped_clean_ws | PASS | max|dlogit| 2.474e-01 | > 0 (leak detected) | the arm's workspace replaced by the pre-v8 global write |
 | L3_guard_refuses_noncausal_maze_run | PASS | [causal] dense_workspace on --task maze is NOT causal (max |d logit| 1 | SystemExit | hard error before the first step, not a warning |
 | L4_answer_token_never_in_toy_input | PASS | shown/plain: len 93 (=ans_pos); shown/cot: len 118; unit/plain: len 69 (=ans_pos); unit/cot: len 94; hidden/plain: len 69 (=ans_pos); hidden/cot: len 94 | absent | inputs are truncated at the ANS cue (CoT: blanked after each example's own cue) |
 | L5_hop3plus_reaches_200_at_N12 | PASS | v8 205 (21,504 draws); v7 rule 135 (14,336 draws) | >= 200 | v7 stopped at the first batch with no example of an under-filled stratum |
@@ -244,5 +252,25 @@ the tokens the model is given.
 | M9b_oracles_count_solutions_not_assume_one | PASS | maze with two shortest paths -> None; empty sudoku -> None | None, None | an ambiguous prompt scores as a miss, so a non-unique target cannot pass M9 |
 | M10a_v8_checkpoint_audits_as_hidden | PASS | 12 audit rows, harness v8, edge_weights hidden, hop1 oracle ceiling 0.42 | loads; ceiling reported | a checkpoint whose saved args predate --edge-weights |
 | M10b_v8_checkpoint_resumes_only_as_hidden | PASS | shown run refused: True; hidden run continued 4 -> 6 steps | refused under shown; continues under hidden --allow-unidentifiable |  |
-| M11_eval_csv_carries_oracle_ceiling | PASS | 36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.csv | columns present; older CSVs never appended to |  |
+| M11_eval_csv_carries_oracle_ceiling | PASS | 36 answer rows with edge_weights + oracle_ceiling; old-header file -> eval_x_v9.1.csv | columns present; older CSVs never appended to |  |
 | M12_gate_flag | PASS | 0.995 -> pass; 0.42 -> FAILED; unknown stratum rejected: True | pass / FAILED | main() exits with status 3 when a gated run fails |
+
+## N. looped_clean_ws = looped_clean + the causal slot workspace, one variable (v9.1)
+
+| check | result | measured | expected | note |
+|---|---|---|---|---|
+| N1_same_seed_shared_parameters_bit_identical | PASS | max |d param| 0.0e+00 over 58 shared tensors; 15 extra tensors, all workspace.* | 0.0; extra keys only under workspace. | shown and unit, --out-init zero and scaled |
+| N2_global_rng_state_after_build_identical | PASS | torch global RNG state equal after build_model | equal | the workspace is initialised from a private generator; later global draws coincide |
+| N3_write_gate_zero_reproduces_looped_clean_logits | PASS | max |d logit| 0.0e+00, max broadcast RMS 0.0e+00 over 8 cases | <= 1e-5 (and broadcast 0) | shown and unit; init and noise-perturbed weights; 1 and R loops; gate = workspace.bcast_gate, the module's only path into the token stream |
+| N4_gate_open_changes_the_logits | PASS | min over the same 8 cases: |d logit| 0.248, broadcast RMS 0.0323 | > 1e-3 and > 0 | positive control: the workspace is wired into the forward, so N3 is not vacuous |
+| N5_workspace_is_dense_workspaces_module_default_8_slots | PASS | GlobalWorkspace, causal True, write_mode competition, 8 slots with a preset default of 16 (4 with --n-slots 4); 15 tensors, shapes equal to dense_workspace's | same class, config and parameter shapes; 8 slots | dense_workspace built with --n-slots 8 |
+| N6_one_visit_per_loop_pass_slots_carried_with_gradient | PASS | visits {loops: (calls, diagnostics, executed)} = {1: (1, 1, 1), 2: (2, 2, 2)}; visit 2 input is visit 1 output: True; per-position slots (3, 29, 8, 64); max |d slots_2 / d slots_1| 2.70e+00 | calls == loops; carried; gradient > 0 | full BPTT: the slot state is not detached between passes |
+| N7_plain_ce_reaches_every_workspace_parameter | PASS | loss terms ['lm', 'total']; total is lm: True; |lm - CE| 0.0e+00; workspace parameters without gradient: none | lm == total == CE; none | --out-init scaled (under zero, out_proj starts at 0 and gates the rest at step 0) |
+| N8_arm_definition_differs_only_in_the_workspace | PASS | meta keys that differ: ['arm', 'params', 'trainable', 'workspace']; added: ['n_slots', 'workspace_causal', 'workspace_params', 'workspace_visits', 'write_mode', 'ws_mlp']; forward/loss/init are LoopedClean's own functions: True; MoE modules: False; params 261,888 = 216,000 + 45,888 | arm, params, trainable, workspace | not a CARMA arm: no auxiliary loss, PonderNet or halting path in run_one |
+| N9_workspace_init_follows_the_dense_rule | PASS | std / (fan-in rule, out_proj x res_scale): min 0.989 max 1.016 over 9 Linear layers; --out-init zero: out_proj max 0.0e+00, |d logit| vs looped_clean at init 0.0e+00, core wo/w2 non-zero: True | ratios in (0.9, 1.1); out_proj 0; 0.0 | under the default --out-init zero the arm starts as looped_clean's function |
+| N10_tag_always_carries_the_slot_count | PASS | toy_looped_clean_ws_seed0_S8_w-unit (default) = toy_looped_clean_ws_seed0_S8_w-unit (--n-slots 8); toy_looped_clean_seed0_w-unit | equal; looped_clean's v9 tag unchanged | the default and an explicit --n-slots 8 are one run |
+| N11a_copy_gate_applies | PASS | copy strata 0.40 -> FAILED ('REPORT AS A FAILED RUN' printed: True); 0.95 -> pass | FAILED / pass | a workspace run that cannot copy is a failed run, not evidence about the workspace |
+| N11b_oracle_guard_applies | PASS | [identifiability] looped_clean_ws on --task toy --edge-weights unit: a... | SystemExit before step 0 | a `unit` world that hides its weights is refused for this arm too |
+| N11c_causality_guard_applies_no_legacy_form | PASS | [causal] looped_clean_ws on --task toy is NOT causal (max |d... | legacy build: looped_clean_ws (v9.1) has no pre-v8 for... | SystemExit before step 0; legacy build refused | non-causal workspace swapped in; the arm cannot be built non-causal |
+| N12_cpu_run_prints_budget_and_resumes | PASS | toy_looped_clean_ws_seed0_S8_w-unit: 4 -> 6 steps (resumed with --n-slots 8); causal probe 0.0e+00; oracle ceiling 1.000; copy gate FAILED (expected at 6 steps); params 261,888 vs looped_clean 216,000; MFLOP/ex 34.64 vs 17.42 (x1.99, tiny preset) | runs, resumes, twin budget = an independent looped_clean build | tiny preset on CPU; no accuracy is claimed |
+| N13_report_reads_v9_and_v9_1_rows_together | PASS | v9 run listed: True; v9.1 run listed: True; v8 run listed: False | True, True, False | phase W reads the existing v9 looped_clean seed 0 beside the new runs; v8 rows (another task) stay out |

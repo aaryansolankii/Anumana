@@ -1,0 +1,266 @@
+{
+ "shown/zero/grounded": {
+  "logits_sha": "7bfd9ba1f4ec5c0c8d485144",
+  "params": 435164,
+  "rng_after_build": "c9d17d50d3f2a5b0",
+  "tag": "toy_grounded_seed0"
+ },
+ "shown/zero/ablated": {
+  "logits_sha": "8deb82361a162ebcae56861e",
+  "params": 415963,
+  "rng_after_build": "491b1275c3ade6cb",
+  "tag": "toy_ablated_seed0"
+ },
+ "shown/zero/dense_params": {
+  "logits_sha": "0128923e8638c26b021e628e",
+  "params": 451200,
+  "rng_after_build": "998121b1136dc920",
+  "tag": "toy_dense_params_seed0"
+ },
+ "shown/zero/dense_flops": {
+  "logits_sha": "85d9dda9bf89f284a310c179",
+  "params": 925504,
+  "rng_after_build": "fbc9e39bd7e1ed1e",
+  "tag": "toy_dense_flops_seed0"
+ },
+ "shown/zero/dense_cot": {
+  "logits_sha": "979351f7421a443a6a14b081",
+  "params": 925504,
+  "rng_after_build": "fbc9e39bd7e1ed1e",
+  "tag": "toy_dense_cot_seed0"
+ },
+ "shown/zero/dense_workspace": {
+  "logits_sha": "b09bfcbfb92111d4c97172cc",
+  "params": 971392,
+  "rng_after_build": "58424d5a6159dee1",
+  "tag": "toy_dense_workspace_seed0"
+ },
+ "shown/zero/looped_stripped": {
+  "logits_sha": "971b0062d18ba005174db6bd",
+  "params": 320411,
+  "rng_after_build": "021dae4520c662d2",
+  "tag": "toy_looped_stripped_seed0"
+ },
+ "shown/zero/looped_untied": {
+  "logits_sha": "8deb82361a162ebcae56861e",
+  "params": 547931,
+  "rng_after_build": "fbb09923d730fa80",
+  "tag": "toy_looped_untied_seed0"
+ },
+ "shown/zero/looped_clean": {
+  "logits_sha": "408917e4fcba995fcf7a99d3",
+  "params": 216256,
+  "rng_after_build": "72d2919b66a320f7",
+  "tag": "toy_looped_clean_seed0"
+ },
+ "shown/zero/dense_perceiver": {
+  "logits_sha": "b09bfcbfb92111d4c97172cc",
+  "params": 971392,
+  "rng_after_build": "58424d5a6159dee1",
+  "tag": "toy_dense_perceiver_seed0"
+ },
+ "shown/zero/dense_registers": {
+  "logits_sha": "8ea8eed819b5613a81decb1e",
+  "params": 926016,
+  "rng_after_build": "8b2c23df1c4ac502",
+  "tag": "toy_dense_registers_seed0"
+ },
+ "shown/scaled/grounded": {
+  "logits_sha": "a4f890225d251e5251158c03",
+  "params": 435164,
+  "rng_after_build": "c9d17d50d3f2a5b0",
+  "tag": "toy_grounded_seed0"
+ },
+ "shown/scaled/ablated": {
+  "logits_sha": "48857c34d72daf80a94d8990",
+  "params": 415963,
+  "rng_after_build": "491b1275c3ade6cb",
+  "tag": "toy_ablated_seed0"
+ },
+ "shown/scaled/dense_params": {
+  "logits_sha": "1773f6a81668146e4b242eca",
+  "params": 451200,
+  "rng_after_build": "998121b1136dc920",
+  "tag": "toy_dense_params_seed0"
+ },
+ "shown/scaled/dense_flops": {
+  "logits_sha": "d05f7614181c9fae17334f05",
+  "params": 925504,
+  "rng_after_build": "fbc9e39bd7e1ed1e",
+  "tag": "toy_dense_flops_seed0"
+ },
+ "shown/scaled/dense_cot": {
+  "logits_sha": "b18ff028caae3fa23d7290fc",
+  "params": 925504,
+  "rng_after_build": "fbc9e39bd7e1ed1e",
+  "tag": "toy_dense_cot_seed0"
+ },
+ "shown/scaled/dense_workspace": {
+  "logits_sha": "b8af2ef2302f13a4f5b16405",
+  "params": 971392,
+  "rng_after_build": "58424d5a6159dee1",
+  "tag": "toy_dense_workspace_seed0"
+ },
+ "shown/scaled/looped_stripped": {
+  "logits_sha": "f1af798020077a865ad6a5cf",
+  "params": 320411,
+  "rng_after_build": "021dae4520c662d2",
+  "tag": "toy_looped_stripped_seed0"
+ },
+ "shown/scaled/looped_untied": {
+  "logits_sha": "e30a257282ae42c4dba2364c",
+  "params": 547931,
+  "rng_after_build": "fbb09923d730fa80",
+  "tag": "toy_looped_untied_seed0"
+ },
+ "shown/scaled/looped_clean": {
+  "logits_sha": "247f75f904834527d83a44f7",
+  "params": 216256,
+  "rng_after_build": "72d2919b66a320f7",
+  "tag": "toy_looped_clean_seed0"
+ },
+ "shown/scaled/dense_perceiver": {
+  "logits_sha": "091e7c24e4e6f0be2bed9023",
+  "params": 971392,
+  "rng_after_build": "58424d5a6159dee1",
+  "tag": "toy_dense_perceiver_seed0"
+ },
+ "shown/scaled/dense_registers": {
+  "logits_sha": "262a96189341f39ce5b32b23",
+  "params": 926016,
+  "rng_after_build": "8b2c23df1c4ac502",
+  "tag": "toy_dense_registers_seed0"
+ },
+ "unit/zero/grounded": {
+  "logits_sha": "0f2faaca7bff620381dda92a",
+  "params": 434908,
+  "rng_after_build": "887c22bd602ad9c5",
+  "tag": "toy_grounded_seed0_w-unit"
+ },
+ "unit/zero/ablated": {
+  "logits_sha": "e70d6cdefb975e93d15a3f6b",
+  "params": 415707,
+  "rng_after_build": "1f53c46eaef3bcaf",
+  "tag": "toy_ablated_seed0_w-unit"
+ },
+ "unit/zero/dense_params": {
+  "logits_sha": "5445cb35974b6e129aa735ba",
+  "params": 450944,
+  "rng_after_build": "39e7f614bad86d12",
+  "tag": "toy_dense_params_seed0_w-unit"
+ },
+ "unit/zero/dense_flops": {
+  "logits_sha": "446cef0890e2a54c68ace48b",
+  "params": 925248,
+  "rng_after_build": "aeaf3f0c46811c4b",
+  "tag": "toy_dense_flops_seed0_w-unit"
+ },
+ "unit/zero/dense_cot": {
+  "logits_sha": "fdeaf9cb429eac0cae897aa0",
+  "params": 925248,
+  "rng_after_build": "aeaf3f0c46811c4b",
+  "tag": "toy_dense_cot_seed0_w-unit"
+ },
+ "unit/zero/dense_workspace": {
+  "logits_sha": "5bf567db9421de5a16119c9f",
+  "params": 971136,
+  "rng_after_build": "fcd13246a2a25ecb",
+  "tag": "toy_dense_workspace_seed0_w-unit"
+ },
+ "unit/zero/looped_stripped": {
+  "logits_sha": "54b5b827df2b7be7784e1217",
+  "params": 320155,
+  "rng_after_build": "1d062f5fdc4ba91d",
+  "tag": "toy_looped_stripped_seed0_w-unit"
+ },
+ "unit/zero/looped_untied": {
+  "logits_sha": "e70d6cdefb975e93d15a3f6b",
+  "params": 547675,
+  "rng_after_build": "2d03cf6ab20e18bb",
+  "tag": "toy_looped_untied_seed0_w-unit"
+ },
+ "unit/zero/looped_clean": {
+  "logits_sha": "2191e71a73a8eee4e03f0489",
+  "params": 216000,
+  "rng_after_build": "d44de61a82dd4396",
+  "tag": "toy_looped_clean_seed0_w-unit"
+ },
+ "unit/zero/dense_perceiver": {
+  "logits_sha": "5bf567db9421de5a16119c9f",
+  "params": 971136,
+  "rng_after_build": "fcd13246a2a25ecb",
+  "tag": "toy_dense_perceiver_seed0_w-unit"
+ },
+ "unit/zero/dense_registers": {
+  "logits_sha": "a8b00912e6fb52dfa5e98c48",
+  "params": 925760,
+  "rng_after_build": "dddbfba5603442a1",
+  "tag": "toy_dense_registers_seed0_w-unit"
+ },
+ "unit/scaled/grounded": {
+  "logits_sha": "540983944c853bbd27e4f337",
+  "params": 434908,
+  "rng_after_build": "887c22bd602ad9c5",
+  "tag": "toy_grounded_seed0_w-unit"
+ },
+ "unit/scaled/ablated": {
+  "logits_sha": "149db529d33bcde3f5af8136",
+  "params": 415707,
+  "rng_after_build": "1f53c46eaef3bcaf",
+  "tag": "toy_ablated_seed0_w-unit"
+ },
+ "unit/scaled/dense_params": {
+  "logits_sha": "cbd0202470c9f3ff86cf4462",
+  "params": 450944,
+  "rng_after_build": "39e7f614bad86d12",
+  "tag": "toy_dense_params_seed0_w-unit"
+ },
+ "unit/scaled/dense_flops": {
+  "logits_sha": "2bb48dd55240c13736abc440",
+  "params": 925248,
+  "rng_after_build": "aeaf3f0c46811c4b",
+  "tag": "toy_dense_flops_seed0_w-unit"
+ },
+ "unit/scaled/dense_cot": {
+  "logits_sha": "f107df46f45130d8fe6108db",
+  "params": 925248,
+  "rng_after_build": "aeaf3f0c46811c4b",
+  "tag": "toy_dense_cot_seed0_w-unit"
+ },
+ "unit/scaled/dense_workspace": {
+  "logits_sha": "a13822a16016dbad7253892b",
+  "params": 971136,
+  "rng_after_build": "fcd13246a2a25ecb",
+  "tag": "toy_dense_workspace_seed0_w-unit"
+ },
+ "unit/scaled/looped_stripped": {
+  "logits_sha": "b56d42b8b5e0b1aa3ac1ad96",
+  "params": 320155,
+  "rng_after_build": "1d062f5fdc4ba91d",
+  "tag": "toy_looped_stripped_seed0_w-unit"
+ },
+ "unit/scaled/looped_untied": {
+  "logits_sha": "14f9cb5d0be8538d3e9862bb",
+  "params": 547675,
+  "rng_after_build": "2d03cf6ab20e18bb",
+  "tag": "toy_looped_untied_seed0_w-unit"
+ },
+ "unit/scaled/looped_clean": {
+  "logits_sha": "c8ebaf9ddede55ba9b16ee60",
+  "params": 216000,
+  "rng_after_build": "d44de61a82dd4396",
+  "tag": "toy_looped_clean_seed0_w-unit"
+ },
+ "unit/scaled/dense_perceiver": {
+  "logits_sha": "c32811de1864bbd07bbb39b9",
+  "params": 971136,
+  "rng_after_build": "fcd13246a2a25ecb",
+  "tag": "toy_dense_perceiver_seed0_w-unit"
+ },
+ "unit/scaled/dense_registers": {
+  "logits_sha": "d209381eeccec633d4fd6cde",
+  "params": 925760,
+  "rng_after_build": "dddbfba5603442a1",
+  "tag": "toy_dense_registers_seed0_w-unit"
+ }
+}

@@ -1,0 +1,131 @@
+{
+ "unit/looped_clean": {
+  "params": 22576640,
+  "gflop_per_example": 7.785090048,
+  "model_input_T": 69,
+  "seq_len": 71,
+  "r": 4,
+  "n_slots": null,
+  "workspace_params": null,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_seed0_w-unit"
+ },
+ "unit/looped_clean_ws": {
+  "params": 25466880,
+  "gflop_per_example": 13.320948736,
+  "model_input_T": 69,
+  "seq_len": 71,
+  "r": 4,
+  "n_slots": 8,
+  "workspace_params": 2890240,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_ws_seed0_S8_w-unit"
+ },
+ "unit/looped_clean_ws/ws-mlp-token": {
+  "params": 25466880,
+  "gflop_per_example": 9.269251072,
+  "model_input_T": 69,
+  "seq_len": 71,
+  "r": 4,
+  "n_slots": 8,
+  "workspace_params": 2890240,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_ws_seed0_S8_wsmlp-token_w-unit"
+ },
+ "shown/looped_clean": {
+  "params": 22578688,
+  "gflop_per_example": 10.495613952,
+  "model_input_T": 93,
+  "seq_len": 95,
+  "r": 4,
+  "n_slots": null,
+  "workspace_params": null,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_seed0"
+ },
+ "shown/looped_clean_ws": {
+  "params": 25468928,
+  "gflop_per_example": 17.951153152,
+  "model_input_T": 93,
+  "seq_len": 95,
+  "r": 4,
+  "n_slots": 8,
+  "workspace_params": 2890240,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_ws_seed0_S8"
+ },
+ "shown/looped_clean_ws/ws-mlp-token": {
+  "params": 25468928,
+  "gflop_per_example": 12.490169344,
+  "model_input_T": 93,
+  "seq_len": 95,
+  "r": 4,
+  "n_slots": 8,
+  "workspace_params": 2890240,
+  "init_n_res": 20,
+  "d_model": 512,
+  "prelude/core/coda": [
+   2,
+   4,
+   2
+  ],
+  "tag": "toy_looped_clean_ws_seed0_S8_wsmlp-token"
+ },
+ "_looped_clean_by_r_unit_T69": {
+  "4": {
+   "params": 22576640,
+   "gflop_per_example": 7.785090048,
+   "init_n_res": 20,
+   "T": 69
+  },
+  "6": {
+   "params": 22577664,
+   "gflop_per_example": 10.89621504,
+   "init_n_res": 28,
+   "T": 69
+  },
+  "7": {
+   "params": 22578176,
+   "gflop_per_example": 12.451777536,
+   "init_n_res": 32,
+   "T": 69
+  },
+  "8": {
+   "params": 22578688,
+   "gflop_per_example": 14.007340032,
+   "init_n_res": 36,
+   "T": 69
+  }
+ },
+ "_note": "small preset, run_plan_v9.md $COMMON task flags, measured with train.measure_flops_per_example on run_one's own probe example; R=4 unless stated"
+}
