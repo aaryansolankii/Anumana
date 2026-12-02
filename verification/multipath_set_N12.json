@@ -1,0 +1,105 @@
+{
+ "build_s": 10.0,
+ "n": 1215,
+ "draws": 129536,
+ "counts": {
+  "nondesc": 0,
+  "self": 0,
+  "hop1": 406,
+  "hop2": 407,
+  "hop3plus": 402
+ },
+ "pcounts": {
+  "P=0": 0,
+  "P=1": 0,
+  "P=2": 664,
+  "P>=3": 551
+ },
+ "single_shift": {
+  "nondesc": NaN,
+  "self": NaN,
+  "hop1": 0.24137930572032928,
+  "hop2": 0.24570024013519287,
+  "hop3plus": 0.18656715750694275
+ },
+ "copy": {
+  "nondesc": NaN,
+  "self": NaN,
+  "hop1": 0.24384236335754395,
+  "hop2": 0.2800982892513275,
+  "hop3plus": 0.19900497794151306
+ },
+ "oracle_all": 1.0,
+ "deterministic": true,
+ "P_min": 2,
+ "P_max": 17,
+ "P_median": 2.0,
+ "L_hist": {
+  "2": 266,
+  "3": 397,
+  "4": 366,
+  "5": 142,
+  "6": 35,
+  "7": 8,
+  "8": 1
+ },
+ "must_count": {
+  "hop1": 308,
+  "hop2": 307,
+  "hop3plus": 327
+ },
+ "seed": 92000001,
+ "standard_build_s": 1.8,
+ "standard_counts": {
+  "nondesc": 398,
+  "self": 231,
+  "hop1": 214,
+  "hop2": 210,
+  "hop3plus": 205
+ },
+ "standard_pcounts": {
+  "P=0": 398,
+  "P=1": 657,
+  "P=2": 113,
+  "P>=3": 90
+ },
+ "standard_single_shift": {
+  "nondesc": 1.0,
+  "self": 1.0,
+  "hop1": 0.8177570104598999,
+  "hop2": 0.6904761791229248,
+  "hop3plus": 0.7219512462615967
+ },
+ "standard_draws": 21504,
+ "overlap_with_standard_set": 0,
+ "N8": {
+  "build_s": 2.5,
+  "counts": {
+   "nondesc": 364,
+   "self": 241,
+   "hop1": 242,
+   "hop2": 211,
+   "hop3plus": 202
+  },
+  "pcounts": {
+   "P=0": 364,
+   "P=1": 700,
+   "P=2": 110,
+   "P>=3": 86
+  },
+  "single_shift": {
+   "nondesc": 1.0,
+   "self": 1.0,
+   "hop1": 0.8223140239715576,
+   "hop2": 0.6919431090354919,
+   "hop3plus": 0.7623762488365173
+  },
+  "draws": 38400,
+  "seq_len": 51,
+  "off_obs": 35
+ },
+ "N12_layout": {
+  "seq_len": 71,
+  "off_obs": 51
+ }
+}

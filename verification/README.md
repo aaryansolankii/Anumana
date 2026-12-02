@@ -1,3 +1,30 @@
+# Verification of harness v9.2 (CPU only; nothing trained beyond smoke scale; no real checkpoint rescored)
+
+Machine: Windows, 4 cores, torch 2.14.1+cpu, Python 3.11.17. Run on 2 Dec 2026 on the final `train.py` (sha256 cc7a9eac552cc044...) and `tests/test_invariants.py` (sha256 a1b1e4ea462a10ff...).
+
+v9.2 adds per-example path-count scoring, the multi-path evaluation set, `--rescore` and the per-pass readout. No arm, loss or training step changed.
+
+| file | what it shows |
+|---|---|
+| `suite.log`, `verification_report.md`, `verification_results.json` | `tests/test_invariants.py`: **208 of 208 checks pass** (v9.1: 196). Sections A to N are the v9.1 checks, unchanged in number (L=70, M=32, N=15). Section O (new) has 12. |
+| `arm_fingerprints_v92.json`, `regression_v91_vs_v92.json` | **48 of 48 v9.1 arm fingerprints are identical under v9.2** (logits hash on a fixed batch, parameter count, RNG state after the build, run tag; 12 arms x `shown`/`unit` x `--out-init zero`/`scaled`). Paired smoke, `looped_clean` and `dense_flops`, unit weights, v9.1 tree against v9.2 tree: training CSV rows identical apart from timing columns; all 72 v9.1 eval rows are present and identical in the v9.2 file; both CSV headers unchanged. The v9.2 run had `looped_clean_ws` and `--eval-multipath` switched on as well, so neither disturbs the other arms. |
+| `smoke_toy.log` | `--smoke --task toy`, all 12 arms, `shown`: 10 steps, checkpoint, resume, 10 more. Exit 0. 24 causality probes, all 0.0. ("copy-gate FAILED" on every arm is the gate doing its job on a 20-step run.) |
+| `smoke_toy_unit_multipath.log` | the same for `looped_clean`, `looped_clean_ws`, `dense_flops` on `unit` weights with `--eval-multipath --multipath-per-stratum 8`. Exit 0. |
+| `smoke_maze.log`, `smoke_maze_ws.log` | maze smoke for `looped_clean` + `dense_flops`, and for `looped_clean_ws`. Exit 0. |
+| `smoke_rescore.log`, `rescore_example/` | `--rescore` on the three unit smoke checkpoints with `--eval-vars 4 --multipath-per-stratum 40`. Exit 0. For each, the run's own final eval is reproduced (19 of 19 `answer` rows). `rescore_example/` holds the files written for `looped_clean`, to show the formats; the numbers in them describe a 20-step model and mean nothing. |
+| `rescore_real_scale_cpu.log` | **Dry run at real size, not a result.** A `small`-preset `looped_clean` (22,576,640 parameters, the size of the 12k-step checkpoint) was trained for one step, checkpointed and rescored with `--eval-vars 8 --multipath-per-stratum 40 --no-untrained-control --eval-batch 64`. Exit 0 in 857 s on 4 CPU cores. The run's own eval is reproduced (20 of 20 rows). Last-pass readout logits differ from the model's by at most 6.6e-07, which is why the readout control is a bound of 1e-4 and not exact equality. The dense L24 model (116M parameters) was not dry-run at real size. |
+| `rescore_of_v9_written_checkpoints.log` | smoke checkpoints written by the **v9** tree (`looped_clean`, and `dense_flops --dense-layers 3`, whose tag carries `_L3` as the real run's carries `_L24`) rescored by v9.2: exit 0, each run's own eval reproduced (12 of 12 rows). |
+| `rescore_with_wrapper_style_flags.log` | a v9.1-written checkpoint rescored with training flags a wrapper might add (`--task`, `--arms`, `--preset`, `--batch`, `--ckpt-dir`, `--log-dir`, `--bf16`, `--compile`, ...): exit 0; they are listed as ignored and the checkpoint's own values are used. |
+| `multipath_set_N12.json` | the multi-path set as built by default: 1,215 examples (hop1 406, hop2 407, hop3plus 402; P=2: 664, P>=3: 551; P up to 17), 129,536 draws, 10 s, identical on rebuild, no example shared with the standard N=12 set. Single shift scores 0.241 / 0.246 / 0.187, copy 0.244 / 0.280 / 0.199, the token oracle 1.0. The same file has the standard N=12 set: 1,258 examples, single shift 0.818 / 0.690 / 0.722 on hop1 / hop2 / hop3plus. |
+| `eval_set_N20.json` | the standard N=20 set under unit weights (1,280 examples). |
+| `v92_build/` | the three patch scripts that turn the v9.1 files into the v9.2 files (exact-string substitutions with count checks), and the helper scripts behind the JSON files above. |
+
+Not verified here: anything on a GPU (bf16, `torch.compile`, TF32), the Modal wrapper (`modal_run.py` was not available to this build), and the two real checkpoints. On a GPU the rescored `answer` rows may differ from the training-time rows by an example or two (compiled against eager kernels); `--rescore` prints the comparison and does not fail on it.
+
+Files below this line that are not named above (`arm_fingerprints_v9.json`, `arm_fingerprints_v91.json`, `flops_*.json`, `budget_v9.json`, `audit_real_v8_checkpoints.*`, `bayes_*.json`, `cli_*.log`, `procedural_oracle.json`, `pilot_hop1_shown_INCOMPLETE.txt`, `v91_build/`) were produced under v9.1 or earlier and were not re-run. The v9.1 smoke logs were replaced by the v9.2 ones.
+
+---
+
 # Verification of harness v9.1 (CPU only; nothing trained beyond smoke scale)
 
 Machine: Windows, 4 cores, torch 2.14.1+cpu, Python 3.11.17. Run on 2 Dec 2026.

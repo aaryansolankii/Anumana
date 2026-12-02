@@ -1,0 +1,52 @@
+
+== rescore ../v91_ref/sm_ck/toy_looped_clean_seed0_w-unit_latest.pt
+  [rescore] ignored command-line options (the checkpoint's own values are used): ['arms', 'batch', 'bf16', 'ckpt_dir', 'compile', 'edge_weights', 'log_dir', 'preset', 'seeds', 'task']
+  [rescore] looped_clean seed 0 step 20 (written by harness v9.1; edge weights unit; trained at N=6, vocabulary for N<=8; R=2) | params 216,000 | device cpu
+  [rescore] the run's command-line arguments, as saved in the checkpoint: {"accum": 1, "align_batches": 8, "align_every": 5, "allow_unidentifiable": false, "arith_digits": 3, "arms": "looped_clean,dense_flops", "attn": "sdpa", "audit": null, "audit_out": "leak_audit.csv", "batch": 2, "bf16": false, "block": 64, "causal_supervision": "none", "causality_guard": "cpu", "ckpt_dir": "sm_ck", "ckpt_minutes": 1000000000.0, "compile": false, "converge_delta": 0.005, "converge_min_steps": 0, "converge_n": 8, "converge_patience": 5, "converge_stop_acc": 0.999, "copy_gate": 0.9, "cot_layout": "compact", "d_model": 64, "data": "data/train.bin", "dense_layers": 0, "deterministic": false, "device": "cpu", "edge_order": "shuffled", "edge_weights": "unit", "eval_batch": 64, "eval_every": 5, "eval_loops": null, "eval_max_draws": 2000, "eval_per_stratum": 8, "eval_seed": 12345, "eval_vars": [8], "gate": "", "grad_clip": 1.0, "harness_version": "v9.1", "hide_order": false, "log_dir": "sm_lg", "log_every": 5, "loop_embed": "learned", "lr": 0.0003, "lr_sweep": "", "match_params": false, "maze_size": 5, "memory": false, "moe_compute": "sparse", "moe_rounding_bound": 0.0001, "n_core": 2, "n_registers": null, "n_slots": null, "oracle_samples": 64, "out_init": "zero", "pondernet": true, "pos_enc": "rope", "preset": "tiny", "r": 2, "report": null, "residual_init": "param_depth", "resume": "auto", "sampler_depth": 4, "sampler_workers": 4, "seeds": "0", "smoke": true, "steps": 20, "subsample": 0.25, "sudoku_blanks": 0, "sudoku_pool": 8, "sudoku_size": 4, "target_acc": 0.99, "task": "toy", "tokens": 300000000, "toy_max_edges": 6, "toy_supervision": "answer", "toy_values": 5, "toy_vars": 6, "train_rebalance": false, "train_strata": "", "vocab": 256, "warmup": 2, "weight_decay": 0.1, "ws_mlp": "slot"}
+  [causal] looped_clean: max |d logit| at positions <= p after perturbing tokens > p = 0.000e+00  OK
+  [set] standard N=4: 520 ex (15,872 draws), hop strata {'nondesc': 310, 'self': 132, 'hop1': 60, 'hop2': 10, 'hop3plus': 8}, path-count strata {'P=0': 310, 'P=1': 198, 'P=2': 12}
+        oracle nondesc 1.000  self 1.000  hop1 1.000  hop2 1.000  hop3plus 1.000 | single shift nondesc 1.000  self 1.000  hop1 0.850  hop2 0.900  hop3plus 1.000 | copy nondesc 1.000  self 0.091  hop1 0.217  hop2 0.200  hop3plus 0.375
+  [set] standard N=6: 521 ex (4,096 draws), hop strata {'nondesc': 367, 'self': 89, 'hop1': 45, 'hop2': 11, 'hop3plus': 9}, path-count strata {'P=0': 367, 'P=1': 150, 'P=2': 4}  [the run's own fixed set]
+        oracle nondesc 1.000  self 1.000  hop1 1.000  hop2 1.000  hop3plus 1.000 | single shift nondesc 1.000  self 1.000  hop1 0.933  hop2 1.000  hop3plus 1.000 | copy nondesc 1.000  self 0.202  hop1 0.244  hop2 0.182  hop3plus 0.222
+  [set] standard N=8: 518 ex (2,048 draws), hop strata {'nondesc': 390, 'self': 74, 'hop1': 33, 'hop2': 13, 'hop3plus': 8}, path-count strata {'P=0': 390, 'P=1': 126, 'P=2': 1, 'P>=3': 1}  [the run's own fixed set]
+        oracle nondesc 1.000  self 1.000  hop1 1.000  hop2 1.000  hop3plus 1.000 | single shift nondesc 1.000  self 1.000  hop1 0.970  hop2 1.000  hop3plus 0.875 | copy nondesc 1.000  self 0.216  hop1 0.061  hop2 0.154  hop3plus 0.250
+  [set] multipath N=6: 121 ex (175,104 draws), hop strata {'hop1': 40, 'hop2': 41, 'hop3plus': 40}, path-count strata {'P=2': 110, 'P>=3': 11}
+        oracle hop1 1.000  hop2 1.000  hop3plus 1.000 | single shift hop1 0.225  hop2 0.195  hop3plus 0.300 | copy hop1 0.225  hop2 0.195  hop3plus 0.300
+      [eval] N=4 answer            all 0.235 (copy 0.38, shift 0.98, oracle 1.00, n=520)  nondesc 0.232 (copy 1.00, shift 1.00, oracle 1.00, n=310)  self 0.258 (copy 0.09, shift 1.00, oracle 1.00, n=132)  hop1 0.233 (copy 0.22, shift 0.85, oracle 1.00, n=60)  hop2 0.200 (copy 0.20, shift 0.90, oracle 1.00, n=10)  hop3plus 0.000 (copy 0.38, shift 1.00, oracle 1.00, n=8)
+      [eval] N=4 answer by P       P=0 0.232 (copy 1.00, shift 1.00, oracle 1.00, n=310)  P=1 0.242 (copy 0.14, shift 1.00, oracle 1.00, n=198)  P=2 0.167 (copy 0.17, shift 0.17, oracle 1.00, n=12)
+      [eval] N=6 answer            all 0.219 (copy 0.37, shift 0.99, oracle 1.00, n=521)  nondesc 0.223 (copy 1.00, shift 1.00, oracle 1.00, n=367)  self 0.236 (copy 0.20, shift 1.00, oracle 1.00, n=89)  hop1 0.156 (copy 0.24, shift 0.93, oracle 1.00, n=45)  hop2 0.182 (copy 0.18, shift 1.00, oracle 1.00, n=11)  hop3plus 0.222 (copy 0.22, shift 1.00, oracle 1.00, n=9)
+      [eval] N=6 answer by P       P=0 0.223 (copy 1.00, shift 1.00, oracle 1.00, n=367)  P=1 0.213 (copy 0.21, shift 1.00, oracle 1.00, n=150)  P=2 0.000 (copy 0.25, shift 0.25, oracle 1.00, n=4)
+      [eval] N=6 answer_multipath  all 0.182 (copy 0.24, shift 0.24, oracle 1.00, n=121)  hop1 0.300 (copy 0.22, shift 0.22, oracle 1.00, n=40)  hop2 0.146 (copy 0.20, shift 0.20, oracle 1.00, n=41)  hop3plus 0.100 (copy 0.30, shift 0.30, oracle 1.00, n=40)
+      [eval] N=6 answer_multipath by P P=2 0.191 (copy 0.24, shift 0.24, oracle 1.00, n=110)  P>=3 0.091 (copy 0.27, shift 0.27, oracle 1.00, n=11)
+      [eval] N=8 answer            all 0.228 (copy 0.34, shift 1.00, oracle 1.00, n=518)  nondesc 0.231 (copy 1.00, shift 1.00, oracle 1.00, n=390)  self 0.203 (copy 0.22, shift 1.00, oracle 1.00, n=74)  hop1 0.242 (copy 0.06, shift 0.97, oracle 1.00, n=33)  hop2 0.308 (copy 0.15, shift 1.00, oracle 1.00, n=13)  hop3plus 0.125 (copy 0.25, shift 0.88, oracle 1.00, n=8)
+      [eval] N=8 answer by P       P=0 0.231 (copy 1.00, shift 1.00, oracle 1.00, n=390)  P=1 0.222 (copy 0.17, shift 1.00, oracle 1.00, n=126)  P=2 0.000 (copy 0.00, shift 0.00, oracle 1.00, n=1)  P>=3 0.000 (copy 0.00, shift 0.00, oracle 1.00, n=1)
+  [check] the run's own eval at step 19 (v91_ref\sm_lg\eval_toy_looped_clean_seed0_w-unit.csv): 12 of 12 `answer` rows reproduced
+      [readout] standard N=4 checkpoint agreement with answer       after pass 1: 0.212  2: 0.235
+      [readout] standard N=4 checkpoint agreement with single_shift after pass 1: 0.215  2: 0.235
+      [readout] standard N=4 checkpoint agreement with copy         after pass 1: 0.219  2: 0.213
+      [readout] standard N=4 untrained  agreement with answer       after pass 1: 0.225  2: 0.233
+      [readout] standard N=4 untrained  agreement with single_shift after pass 1: 0.229  2: 0.229
+      [readout] standard N=4 untrained  agreement with copy         after pass 1: 0.265  2: 0.225
+      [readout] standard N=6 checkpoint agreement with answer       after pass 1: 0.215  2: 0.219
+      [readout] standard N=6 checkpoint agreement with single_shift after pass 1: 0.215  2: 0.223
+      [readout] standard N=6 checkpoint agreement with copy         after pass 1: 0.205  2: 0.230
+      [readout] standard N=6 untrained  agreement with answer       after pass 1: 0.250  2: 0.196
+      [readout] standard N=6 untrained  agreement with single_shift after pass 1: 0.253  2: 0.196
+      [readout] standard N=6 untrained  agreement with copy         after pass 1: 0.255  2: 0.188
+      [readout] standard N=8 checkpoint agreement with answer       after pass 1: 0.224  2: 0.228
+      [readout] standard N=8 checkpoint agreement with single_shift after pass 1: 0.226  2: 0.228
+      [readout] standard N=8 checkpoint agreement with copy         after pass 1: 0.212  2: 0.216
+      [readout] standard N=8 untrained  agreement with answer       after pass 1: 0.234  2: 0.207
+      [readout] standard N=8 untrained  agreement with single_shift after pass 1: 0.234  2: 0.207
+      [readout] standard N=8 untrained  agreement with copy         after pass 1: 0.237  2: 0.218
+      [readout] multipath N=6 checkpoint agreement with answer       after pass 1: 0.231  2: 0.182
+      [readout] multipath N=6 checkpoint agreement with single_shift after pass 1: 0.190  2: 0.157
+      [readout] multipath N=6 checkpoint agreement with copy         after pass 1: 0.281  2: 0.231
+      [readout] multipath N=6 untrained  agreement with answer       after pass 1: 0.182  2: 0.182
+      [readout] multipath N=6 untrained  agreement with single_shift after pass 1: 0.198  2: 0.190
+      [readout] multipath N=6 untrained  agreement with copy         after pass 1: 0.281  2: 0.273
+      [readout] standard_N4: last-pass readout logits - model logits 0.0e+00 (bound 0.0001); the model's top token is a value token on 1.000 of examples; last-pass readout = model answer on 1.000
+      [readout] standard_N6: last-pass readout logits - model logits 0.0e+00 (bound 0.0001); the model's top token is a value token on 1.000 of examples; last-pass readout = model answer on 1.000
+      [readout] standard_N8: last-pass readout logits - model logits 0.0e+00 (bound 0.0001); the model's top token is a value token on 1.000 of examples; last-pass readout = model answer on 1.000
+      [readout] multipath_N6: last-pass readout logits - model logits 0.0e+00 (bound 0.0001); the model's top token is a value token on 1.000 of examples; last-pass readout = model answer on 1.000
+  [rescore] wrote ..\tmp_rs\b: eval_toy_looped_clean_seed0_w-unit.csv (102 rows), examples_toy_looped_clean_seed0_w-unit.csv (1680 rows), cells_toy_looped_clean_seed0_w-unit.csv (176 rows), passes_toy_looped_clean_seed0_w-unit.csv (2040 rows), rescore_toy_looped_clean_seed0_w-unit.json, results_toy.md  [10.1 s]

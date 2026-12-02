@@ -1,0 +1,49 @@
+{
+ "eval_toy_looped_clean_seed0_w-unit.csv": {
+  "header_identical": true,
+  "v91_rows": 72,
+  "v92_rows": 300,
+  "v91_rows_missing_in_v92": 0,
+  "ignored_columns": [
+   "harness"
+  ]
+ },
+ "toy_looped_clean_seed0_w-unit.csv": {
+  "header_identical": true,
+  "v91_rows": 6,
+  "v92_rows": 6,
+  "columns_differing": [],
+  "ignored_columns": [
+   "harness",
+   "peak_mem_mb",
+   "tokens_per_s",
+   "wall_s"
+  ]
+ },
+ "eval_toy_dense_flops_seed0_w-unit.csv": {
+  "header_identical": true,
+  "v91_rows": 72,
+  "v92_rows": 300,
+  "v91_rows_missing_in_v92": 0,
+  "ignored_columns": [
+   "harness"
+  ]
+ },
+ "toy_dense_flops_seed0_w-unit.csv": {
+  "header_identical": true,
+  "v91_rows": 6,
+  "v92_rows": 6,
+  "columns_differing": [],
+  "ignored_columns": [
+   "harness",
+   "peak_mem_mb",
+   "tokens_per_s",
+   "wall_s"
+  ]
+ },
+ "_note": "v9.1 reference: pristine v9.1 tree, --smoke toy, arms looped_clean,dense_flops, unit weights. v9.2: final tree, --smoke toy, arms looped_clean,looped_clean_ws,dense_flops, unit weights, --eval-multipath. Eval files: every v9.1 row must appear in the v9.2 file (harness column ignored). Training files: rows compared in order (timing columns and harness ignored).",
+ "arm_fingerprints": {
+  "v91": 48,
+  "identical_under_v92": 48
+ }
+}
